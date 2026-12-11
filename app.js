@@ -4,9 +4,17 @@
   const $ = s => document.querySelector(s);
   const cfg = window.FRACA_CONFIG || {};
 
-  // =========================================================
-  // 1. PORTADA, REDES Y CONTACTO
-  // =========================================================
+  // Menú móvil
+  const menuToggle = $('#menuToggle');
+  const mainNav = $('#mainNav');
+  menuToggle?.addEventListener('click', () => {
+    mainNav?.classList.toggle('open');
+  });
+  mainNav?.querySelectorAll('a').forEach(a => {
+    a.addEventListener('click', () => mainNav.classList.remove('open'));
+  });
+
+  // Portada, redes y contacto
   const hero = cfg.hero || {};
   if ($('#heroTitle')) $('#heroTitle').textContent = hero.title || 'FRACA$QUAD';
   if ($('#heroSubtitle')) $('#heroSubtitle').textContent = hero.subtitle || '';
@@ -24,22 +32,28 @@
 
   const badge = cfg.badge || {};
   const badgeImg = $('#heroBadgeImg');
-  if (badgeImg && badge.src) {
-    badgeImg.src = badge.src;
-    badgeImg.alt = badge.alt || 'Emblema FRACA$QUAD';
+  if (badgeImg) {
+    if (badge.src) {
+      badgeImg.src = badge.src;
+      badgeImg.alt = badge.alt || 'FRACA$QUAD';
+      badgeImg.addEventListener('error', () => {
+        badgeImg.style.display = 'none';
+      }, { once: true });
+    } else {
+      badgeImg.style.display = 'none';
+    }
   }
   if ($('#heroBadgeTag')) $('#heroBadgeTag').textContent = badge.tag || 'FRACA$QUAD';
 
   const socials = cfg.socials || {};
-  if ($('#tiktokLink') && socials.tiktok) $('#tiktokLink').href = socials.tiktok;
-  if ($('#discordLink') && socials.discord) $('#discordLink').href = socials.discord;
+  if ($('#tiktokTop') && socials.tiktok) $('#tiktokTop').href = socials.tiktok;
+  if ($('#discordTop') && socials.discord) $('#discordTop').href = socials.discord;
 
   const contactBox = $('#contactLinks');
   if (contactBox && Array.isArray(cfg.contact)) {
     contactBox.replaceChildren();
     for (const c of cfg.contact) {
       const a = document.createElement('a');
-      a.className = 'contact-link';
       a.href = c.href;
       a.textContent = c.label;
       if (/^https?:\/\//i.test(c.href)) {
@@ -52,18 +66,10 @@
 
   if ($('#footerText')) {
     $('#footerText').textContent =
-      cfg.footerText || `© ${new Date().getFullYear()} FRACA$QUAD. Todos los derechos reservados.`;
+      cfg.footerText || `© ${new Date().getFullYear()} FRACA$QUAD`;
   }
 
-  const bgVideo = $('#bgVideo');
-  if (bgVideo && cfg.backgroundVideo) {
-    bgVideo.src = cfg.backgroundVideo;
-    bgVideo.play().catch(() => {});
-  }
-
-  // =========================================================
-  // 2. CONEXIÓN SUPABASE
-  // =========================================================
+  // Supabase
   const hasSupabase =
     typeof cfg.supabaseUrl === 'string' &&
     cfg.supabaseUrl.startsWith('https://') &&
@@ -75,9 +81,7 @@
     ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey)
     : null;
 
-  // =========================================================
-  // 3. IDENTIDAD DE VISITANTE (MODAL INICIAL + CAMBIAR APODO)
-  // =========================================================
+  // Identidad de visitante (modal + cambiar apodo)
   const VISITOR_STORAGE_KEY = 'fracasquad_visitor_v1';
   const visitorModal = $('#visitorModal');
   const visitorForm = $('#visitorForm');
@@ -176,12 +180,13 @@
     return v;
   }
 
-  // =========================================================
-  // 4. CARRUSEL DE VICTORIAS (18 SALAS + SLIDES DE SUPABASE)
-  // =========================================================
-  const track = $('#carouselTrack');
+  // Carrusel 3D de victorias + Lightbox
+  const stage = $('#slider3dStage');
   const counter = $('#carCounter');
   const pauseBtn = $('#pauseBtn');
+  const lightbox = $('#roomLightbox');
+  const lightboxImg = $('#lightboxImg');
+  const lightboxCap = $('#lightboxCap');
 
   const basePath = (cfg.capturesBasePath || 'clans').replace(/\/+$/, '');
   const defaultSlides = Array.from({ length: cfg.winCount || 18 }, (_, i) => ({
@@ -194,39 +199,87 @@
   let paused = false;
   let slideTimer = null;
 
+  function openLightbox(idx) {
+    if (!slides.length || !lightbox) return;
+    slideIdx = (idx + slides.length) % slides.length;
+    const item = slides[slideIdx];
+    if (lightboxImg) {
+      lightboxImg.src = item.src;
+      lightboxImg.alt = item.caption || 'Sala FRACA$QUAD';
+    }
+    if (lightboxCap) lightboxCap.textContent = `${item.caption || ''} (${slideIdx + 1}/${slides.length})`;
+    lightbox.classList.remove('hidden');
+  }
+
+  function closeLightbox() {
+    lightbox?.classList.add('hidden');
+  }
+
+  $('#lightboxClose')?.addEventListener('click', closeLightbox);
+  $('#lightboxBackdrop')?.addEventListener('click', closeLightbox);
+  $('#lightboxPrev')?.addEventListener('click', () => {
+    stepSlide(-1);
+    openLightbox(slideIdx);
+  });
+  $('#lightboxNext')?.addEventListener('click', () => {
+    stepSlide(1);
+    openLightbox(slideIdx);
+  });
+
   function renderCarousel() {
-    if (!track || !slides.length) return;
-    track.replaceChildren();
+    if (!stage || !slides.length) return;
+    stage.replaceChildren();
     const n = slides.length;
+    const isMobile = window.innerWidth <= 650;
+
     for (let offset = -2; offset <= 2; offset++) {
       const idx = (slideIdx + offset + n) % n;
       const item = slides[idx];
 
-      const card = document.createElement('figure');
-      card.className = 'slide-card';
-      card.dataset.offset = String(offset);
+      const card = document.createElement('div');
+      card.className = 'slider3d-card' + (offset === 0 ? ' is-center' : '');
+
+      const abs = Math.abs(offset);
+      const xStep = isMobile ? 95 : 175;
+      const translateX = offset * xStep;
+      const translateZ = abs === 0 ? 40 : abs === 1 ? -90 : -210;
+      const rotateY = offset * -16;
+      const scale = abs === 0 ? 1 : abs === 1 ? 0.82 : 0.66;
+      const opacity = abs === 0 ? 1 : abs === 1 ? 0.72 : 0.34;
+      const zIndex = 10 - abs;
+
+      card.style.transform = `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`;
+      card.style.opacity = String(opacity);
+      card.style.zIndex = String(zIndex);
 
       const img = document.createElement('img');
       img.src = item.src;
       img.alt = item.caption || 'Victoria FRACA$QUAD';
-      img.loading = Math.abs(offset) <= 1 ? 'eager' : 'lazy';
+      img.loading = abs <= 1 ? 'eager' : 'lazy';
       img.decoding = 'async';
 
-      const cap = document.createElement('figcaption');
+      const cap = document.createElement('span');
+      cap.className = 'slider3d-cap';
       cap.textContent = item.caption || '';
 
       card.append(img, cap);
-      if (offset !== 0) {
-        card.addEventListener('click', () => {
+      card.addEventListener('click', () => {
+        if (offset === 0) {
+          openLightbox(idx);
+        } else {
           slideIdx = idx;
           renderCarousel();
-        });
-      }
-      track.append(card);
+        }
+      });
+      stage.append(card);
     }
+
     if (counter) counter.textContent = `${slideIdx + 1} / ${n}`;
     if ($('#winsCountLabel')) {
       $('#winsCountLabel').textContent = `${Math.max(cfg.winCount || 18, n)} salas ganadas`;
+    }
+    if ($('#statWins')) {
+      $('#statWins').textContent = String(Math.max(cfg.winCount || 18, n));
     }
   }
 
@@ -256,6 +309,7 @@
     pauseBtn.textContent = paused ? '▶ Reanudar' : '❚❚ Pausar';
     resetSlideTimer();
   });
+  window.addEventListener('resize', renderCarousel);
 
   renderCarousel();
   resetSlideTimer();
@@ -280,9 +334,7 @@
     } catch (_) {}
   }
 
-  // =========================================================
-  // 5. INTEGRANTES DEL CLAN
-  // =========================================================
+  // Integrantes
   async function loadMembers() {
     const box = $('#membersGrid');
     if (!box) return;
@@ -298,49 +350,52 @@
       if (!error && Array.isArray(data)) rows = data;
     }
 
+    if ($('#statMembers')) $('#statMembers').textContent = String(rows.length);
+
     if (!rows.length) {
       const empty = document.createElement('div');
-      empty.className = 'member-slot empty';
-      empty.innerHTML = '<div class="plus">+</div><div><strong>Espacio disponible</strong><br>Agrega integrantes desde administración</div>';
+      empty.className = 'empty-state';
+      empty.style.gridColumn = '1 / -1';
+      empty.innerHTML = '<b>Sin integrantes registrados</b><p>Agrega integrantes desde el panel privado.</p>';
       box.append(empty);
       return;
     }
 
     for (const m of rows) {
       const card = document.createElement('article');
-      card.className = 'member-slot';
+      card.className = 'member-card';
 
       if (m.photo_url) {
         const img = document.createElement('img');
-        img.className = 'member-photo-box';
         img.src = m.photo_url;
         img.alt = m.name || 'Integrante';
         card.append(img);
+      } else {
+        const ph = document.createElement('div');
+        ph.className = 'avatar-placeholder';
+        ph.textContent = '👤';
+        card.append(ph);
       }
 
-      const title = document.createElement('div');
-      title.innerHTML = `<strong>${escapeHtml(m.name)}</strong>${m.nickname ? ` <span class="member-nick">(${escapeHtml(m.nickname)})</span>` : ''}`;
+      const b = document.createElement('b');
+      b.textContent = m.nickname ? `${m.name} (${m.nickname})` : m.name;
 
-      const role = document.createElement('div');
-      role.className = 'member-role';
-      role.textContent = m.role || 'Integrante';
+      const sm = document.createElement('small');
+      sm.textContent = m.role || 'Integrante';
 
-      card.append(title, role);
+      card.append(b, sm);
 
       if (m.bio) {
-        const bio = document.createElement('p');
-        bio.className = 'member-bio';
-        bio.textContent = m.bio;
-        card.append(bio);
+        const p = document.createElement('p');
+        p.textContent = m.bio;
+        card.append(p);
       }
 
       box.append(card);
     }
   }
 
-  // =========================================================
-  // 6. TORNEOS E INSCRIPCIONES
-  // =========================================================
+  // Torneos e inscripciones
   const regForm = $('#regForm');
   const regHint = $('#regHint');
   const regStatus = $('#regStatus');
@@ -359,6 +414,8 @@
       if (!error && Array.isArray(data)) rows = data;
     }
 
+    if ($('#statTournaments')) $('#statTournaments').textContent = String(rows.length);
+
     if (regSelect) {
       regSelect.replaceChildren();
       const openRows = rows.filter(t => (t.status || '').toLowerCase() !== 'finalizado');
@@ -370,31 +427,28 @@
           opt.textContent = `${t.name} (${t.status})`;
           regSelect.append(opt);
         }
-        if (regHint) regHint.textContent = 'Completa tus datos oficiales para inscribirte en un torneo activo o próximo.';
+        if (regHint) regHint.textContent = 'Completa tus datos oficiales para inscribirte.';
       } else {
         const opt = document.createElement('option');
         opt.value = 'Registro general de clan / próximos torneos';
         opt.textContent = 'Registro general / próximos torneos';
         regSelect.append(opt);
-        if (regHint) regHint.textContent = 'No hay torneos abiertos ahora mismo, pero puedes enviar tu registro general.';
+        if (regHint) regHint.textContent = 'Envía tu registro general para próximos torneos.';
       }
     }
 
     if (!listBox) return;
     if (!rows.length) {
-      const empty = document.createElement('div');
-      empty.className = 'empty-state';
-      empty.innerHTML = '<strong>Aún no hay torneos publicados</strong>Los torneos oficiales y resultados aparecerán aquí cuando el administrador los publique.';
-      listBox.append(empty);
+      listBox.innerHTML = '<div class="empty-state"><b>Aún no hay torneos publicados</b><p>Los torneos y resultados aparecerán aquí cuando se publiquen.</p></div>';
       return;
     }
 
     for (const t of rows) {
-      listBox.append(buildMediaCard({
+      listBox.append(buildEntryCard({
         title: t.name,
         imageUrl: t.image_url,
-        metaLeft: t.tournament_date || 'Fecha por confirmar',
-        badgeText: t.status || 'Próximo',
+        metaLeft: t.tournament_date || '',
+        badgeText: t.status || 'Torneo',
         description: t.description || '',
         extra: t.info_and_results ? `Información y resultados: ${t.info_and_results}` : ''
       }));
@@ -420,7 +474,7 @@
     const btn = $('#regSubmit');
 
     if (!player || !ffNick || !playerId || !region || !role || !tournament) {
-      if (regStatus) regStatus.textContent = 'Completa todos los campos obligatorios de la inscripción.';
+      if (regStatus) regStatus.textContent = 'Completa todos los campos obligatorios.';
       return;
     }
 
@@ -441,19 +495,17 @@
       });
 
       if (error) {
-        if (regStatus) regStatus.textContent = 'No se pudo enviar la inscripción: ' + error.message;
+        if (regStatus) regStatus.textContent = 'No se pudo enviar: ' + error.message;
       } else {
         regForm.reset();
-        if (regStatus) regStatus.textContent = '¡Inscripción enviada! Quedó registrada para revisión del clan.';
+        if (regStatus) regStatus.textContent = '¡Inscripción enviada!';
       }
     } finally {
       if (btn) btn.disabled = false;
     }
   });
 
-  // =========================================================
-  // 7. EVENTOS, TRANSMISIONES, LOGROS Y NOTICIAS
-  // =========================================================
+  // Eventos, transmisiones, logros y noticias
   async function loadEvents() {
     const box = $('#eventsList');
     if (!box) return;
@@ -461,20 +513,17 @@
 
     let rows = [];
     if (db) {
-      const { data, error } = await db
-        .from('clan_events')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const { data, error } = await db.from('clan_events').select('*').order('created_at', { ascending: false });
       if (!error && Array.isArray(data)) rows = data;
     }
 
     if (!rows.length) {
-      box.innerHTML = '<div class="empty-state"><strong>Sin eventos por ahora</strong>Las actividades y salas del clan aparecerán aquí.</div>';
+      box.innerHTML = '<div class="empty-state"><b>Sin eventos por ahora</b><p>Las actividades del clan aparecerán aquí.</p></div>';
       return;
     }
 
     for (const ev of rows) {
-      box.append(buildMediaCard({
+      box.append(buildEntryCard({
         title: ev.title,
         imageUrl: ev.image_url,
         metaLeft: ev.event_date || '',
@@ -492,44 +541,39 @@
 
     let rows = [];
     if (db) {
-      const { data, error } = await db
-        .from('streams')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const { data, error } = await db.from('streams').select('*').order('created_at', { ascending: false });
       if (!error && Array.isArray(data)) rows = data;
     }
 
     if (!rows.length) {
-      box.innerHTML = '<div class="empty-state"><strong>Sin transmisiones registradas</strong>Los directos o videos del clan aparecerán aquí.</div>';
+      box.innerHTML = '<div class="empty-state"><b>Sin transmisiones registradas</b><p>Los directos o videos aparecerán aquí.</p></div>';
       return;
     }
 
     for (const s of rows) {
-      const card = buildMediaCard({
+      const card = buildEntryCard({
         title: s.title,
         imageUrl: s.thumbnail_url,
         metaLeft: s.stream_date || '',
         badgeText: 'Transmisión',
         description: s.description || ''
       });
-
-      const body = card.querySelector('.clan-card-body');
+      const body = card.querySelector('.info-body');
       if (s.stream_url) {
-        const isDirectVideo = /\.(mp4|webm)(\?.*)?$/i.test(s.stream_url);
-        if (isDirectVideo) {
+        if (/\.(mp4|webm)(\?.*)?$/i.test(s.stream_url)) {
           const video = document.createElement('video');
-          video.className = 'stream-video-player';
+          video.className = 'stream-video';
           video.src = s.stream_url;
           video.controls = true;
           video.preload = 'metadata';
           body.append(video);
         } else {
           const link = document.createElement('a');
-          link.className = 'stream-link-btn';
+          link.className = 'stream-btn';
           link.href = s.stream_url;
           link.target = '_blank';
           link.rel = 'noopener noreferrer';
-          link.textContent = 'Ver transmisión / enlace →';
+          link.textContent = 'Ver transmisión →';
           body.append(link);
         }
       }
@@ -544,20 +588,17 @@
 
     let rows = [];
     if (db) {
-      const { data, error } = await db
-        .from('achievements')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const { data, error } = await db.from('achievements').select('*').order('created_at', { ascending: false });
       if (!error && Array.isArray(data)) rows = data;
     }
 
     if (!rows.length) {
-      box.innerHTML = '<div class="empty-state"><strong>Sin logros publicados aún</strong>Los trofeos y reconocimientos del clan se mostrarán aquí.</div>';
+      box.innerHTML = '<div class="empty-state"><b>Sin logros publicados aún</b><p>Los trofeos y logros aparecerán aquí.</p></div>';
       return;
     }
 
     for (const a of rows) {
-      box.append(buildMediaCard({
+      box.append(buildEntryCard({
         title: a.title,
         imageUrl: a.image_url,
         metaLeft: a.achievement_date || '',
@@ -574,20 +615,17 @@
 
     let rows = [];
     if (db) {
-      const { data, error } = await db
-        .from('clan_news')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const { data, error } = await db.from('clan_news').select('*').order('created_at', { ascending: false });
       if (!error && Array.isArray(data)) rows = data;
     }
 
     if (!rows.length) {
-      box.innerHTML = '<div class="empty-state"><strong>Sin noticias recientes</strong>Los comunicados oficiales del clan aparecerán aquí.</div>';
+      box.innerHTML = '<div class="empty-state"><b>Sin noticias recientes</b><p>Los comunicados oficiales aparecerán aquí.</p></div>';
       return;
     }
 
     for (const n of rows) {
-      box.append(buildMediaCard({
+      box.append(buildEntryCard({
         title: n.title,
         imageUrl: n.image_url,
         metaLeft: n.published_date || '',
@@ -597,9 +635,7 @@
     }
   }
 
-  // =========================================================
-  // 8. GALERÍA ESTILO INSTAGRAM (LIKES + COMENTARIOS EN COLUMNA)
-  // =========================================================
+  // Galería
   const feedBox = $('#galleryFeed');
   const galleryHint = $('#galleryHint');
 
@@ -612,8 +648,10 @@
     feedBox.replaceChildren();
     const visitor = getStoredVisitor();
 
+    if ($('#statPosts')) $('#statPosts').textContent = String(posts.length);
+
     if (!posts.length) {
-      feedBox.innerHTML = '<div class="empty-state"><strong>Galería vacía por ahora</strong>Cuando el administrador publique fotografías aparecerán aquí.</div>';
+      feedBox.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><b>Galería vacía por ahora</b><p>Cuando se publiquen fotografías aparecerán aquí.</p></div>';
       return;
     }
 
@@ -622,41 +660,33 @@
       const likedByMe = visitor ? postLikes.some(l => l.visitor_id === visitor.visitor_id) : false;
       const postComments = comments.filter(c => c.post_id === post.id);
 
-      const article = document.createElement('article');
-      article.className = 'ig-post';
+      const card = document.createElement('article');
+      card.className = 'photo-card';
 
-      const media = document.createElement('div');
-      media.className = 'ig-media';
       const img = document.createElement('img');
       img.src = post.image_url;
       img.alt = post.title || 'Publicación FRACA$QUAD';
       img.loading = 'lazy';
-      media.append(img);
 
-      const side = document.createElement('div');
-      side.className = 'ig-side';
+      const content = document.createElement('div');
+      content.className = 'photo-content';
 
-      const topBlock = document.createElement('div');
-      const head = document.createElement('div');
-      head.className = 'ig-head';
       const h3 = document.createElement('h3');
       h3.textContent = post.title || 'Publicación';
-      const author = document.createElement('span');
-      author.className = 'ig-author';
-      author.textContent = post.author_name || 'FRACA$QUAD Admin';
-      head.append(h3, author);
 
-      const caption = document.createElement('p');
-      caption.className = 'ig-caption';
-      caption.textContent = post.description || '';
-      topBlock.append(head, caption);
+      const dateEl = document.createElement('div');
+      dateEl.className = 'photo-date';
+      dateEl.textContent = `Por ${post.author_name || 'FRACA$QUAD Admin'}`;
+
+      const desc = document.createElement('p');
+      desc.textContent = post.description || '';
 
       const actions = document.createElement('div');
-      actions.className = 'ig-actions';
+      actions.className = 'photo-actions';
 
       const likeBtn = document.createElement('button');
       likeBtn.type = 'button';
-      likeBtn.className = 'like-btn' + (likedByMe ? ' liked' : '');
+      likeBtn.className = 'like-button' + (likedByMe ? ' liked' : '');
       likeBtn.textContent = `${likedByMe ? '♥' : '♡'} ${postLikes.length}`;
       likeBtn.addEventListener('click', () => toggleLike(post.id));
 
@@ -665,17 +695,13 @@
       countSpan.textContent = `${postComments.length} comentario${postComments.length === 1 ? '' : 's'}`;
       actions.append(likeBtn, countSpan);
 
-      const commentsCol = document.createElement('div');
-      commentsCol.className = 'ig-comments-col';
+      const cList = document.createElement('div');
+      cList.className = 'comment-list';
       for (const c of postComments) {
-        const cItem = document.createElement('div');
-        cItem.className = 'ig-comment-item';
-        const cName = document.createElement('strong');
-        cName.textContent = c.display_name || 'Visitante';
-        const cText = document.createElement('span');
-        cText.textContent = c.body || '';
-        cItem.append(cName, cText);
-        commentsCol.append(cItem);
+        const item = document.createElement('div');
+        item.className = 'comment';
+        item.innerHTML = `<strong>${escapeHtml(c.display_name || 'Visitante')}:</strong> ${escapeHtml(c.body || '')}`;
+        cList.append(item);
       }
 
       const cForm = document.createElement('form');
@@ -684,9 +710,7 @@
       input.type = 'text';
       input.maxLength = 300;
       input.required = true;
-      input.placeholder = visitor
-        ? `Comentar como ${visitor.display_name}…`
-        : 'Elige tu apodo para comentar…';
+      input.placeholder = visitor ? `Comentar como ${visitor.display_name}…` : 'Elige tu apodo…';
       const send = document.createElement('button');
       send.type = 'submit';
       send.textContent = 'Enviar';
@@ -697,9 +721,9 @@
         addComment(post.id, input, send);
       });
 
-      side.append(topBlock, actions, commentsCol, cForm);
-      article.append(media, side);
-      feedBox.append(article);
+      content.append(h3, dateEl, desc, actions, cList, cForm);
+      card.append(img, content);
+      feedBox.append(card);
     }
   }
 
@@ -771,16 +795,13 @@
     }
   }
 
-  // =========================================================
-  // 9. UTILIDADES Y REALTIME
-  // =========================================================
-  function buildMediaCard({ title, imageUrl, metaLeft, badgeText, description, extra }) {
+  function buildEntryCard({ title, imageUrl, metaLeft, badgeText, description, extra }) {
     const item = document.createElement('article');
-    item.className = 'clan-card-item' + (imageUrl ? '' : ' no-img');
+    item.className = 'info-entry' + (imageUrl ? '' : ' no-media');
 
     if (imageUrl) {
       const img = document.createElement('img');
-      img.className = 'clan-card-thumb';
+      img.className = 'info-thumb';
       img.src = imageUrl;
       img.alt = title || '';
       img.loading = 'lazy';
@@ -788,23 +809,23 @@
     }
 
     const body = document.createElement('div');
-    body.className = 'clan-card-body';
+    body.className = 'info-body';
 
     const h3 = document.createElement('h3');
     h3.textContent = title || '';
 
     const meta = document.createElement('div');
-    meta.className = 'clan-card-meta';
+    meta.className = 'info-meta';
     if (badgeText) {
-      const tag = document.createElement('span');
-      tag.className = 'status-tag';
-      tag.textContent = badgeText;
-      meta.append(tag);
+      const pill = document.createElement('span');
+      pill.className = 'status-pill';
+      pill.textContent = badgeText;
+      meta.append(pill);
     }
     if (metaLeft) {
-      const dateSpan = document.createElement('span');
-      dateSpan.textContent = metaLeft;
-      meta.append(dateSpan);
+      const d = document.createElement('span');
+      d.textContent = metaLeft;
+      meta.append(d);
     }
 
     body.append(h3, meta);
@@ -817,7 +838,7 @@
 
     if (extra) {
       const ex = document.createElement('div');
-      ex.className = 'clan-card-extra';
+      ex.className = 'info-extra';
       ex.textContent = extra;
       body.append(ex);
     }
