@@ -1,11 +1,16 @@
 
-(()=>{
-  const $ = s => document.querySelector(s);
+(() => {
+  'use strict';
+
+  const $ = selector => document.querySelector(selector);
+
   const cfg = window.FRACA_CONFIG || {};
 
   const ready =
-    cfg.supabaseUrl?.startsWith('https://') &&
-    cfg.supabaseAnonKey &&
+    typeof cfg.supabaseUrl === 'string' &&
+    cfg.supabaseUrl.startsWith('https://') &&
+    typeof cfg.supabaseAnonKey === 'string' &&
+    cfg.supabaseAnonKey.length > 0 &&
     !cfg.supabaseAnonKey.startsWith('PEGA_');
 
   const db = ready && window.supabase
@@ -20,53 +25,62 @@
     if (el) el.textContent = text;
   };
 
+  // ELEMENTOS DEL PANEL
+  const loginBtn = $('#loginBtn');
+  const logoutBtn = $('#logoutBtn');
+  const postForm = $('#postForm');
+  const publishBtn = $('#publishBtn');
+
   // INICIO DE SESIÓN
-  $('#loginBtn').addEventListener('click', async () => {
-    if (!db) {
-      msg('#loginMsg', 'Primero configura Supabase en config.js.');
-      return;
-    }
-
-    const email = $('#email').value.trim();
-    const password = $('#password').value;
-
-    if (!email || !password) {
-      msg('#loginMsg', 'Escribe tu correo y contraseña.');
-      return;
-    }
-
-    const btn = $('#loginBtn');
-    btn.disabled = true;
-    msg('#loginMsg', 'Iniciando sesión...');
-
-    try {
-      const { error } = await db.auth.signInWithPassword({
-        email,
-        password
-      });
-
-      if (error) {
-        console.error('ERROR SUPABASE:', error);
-        msg('#loginMsg', 'Error de Supabase: ' + error.message);
+  if (loginBtn) {
+    loginBtn.addEventListener('click', async () => {
+      if (!db) {
+        msg('#loginMsg', 'Primero configura Supabase en config.js.');
         return;
       }
 
-      await showDashboard();
+      const email = $('#email')?.value.trim();
+      const password = $('#password')?.value;
 
-    } catch (error) {
-      console.error('ERROR LOGIN:', error);
-      msg('#loginMsg', 'Error inesperado: ' + error.message);
+      if (!email || !password) {
+        msg('#loginMsg', 'Escribe tu correo y contraseña.');
+        return;
+      }
 
-    } finally {
-      btn.disabled = false;
-    }
-  });
+      loginBtn.disabled = true;
+      msg('#loginMsg', 'Iniciando sesión...');
+
+      try {
+        const { error } = await db.auth.signInWithPassword({
+          email,
+          password
+        });
+
+        if (error) {
+          console.error('ERROR SUPABASE:', error);
+          msg('#loginMsg', 'Error de Supabase: ' + error.message);
+          return;
+        }
+
+        await showDashboard();
+
+      } catch (error) {
+        console.error('ERROR LOGIN:', error);
+        msg('#loginMsg', 'Error inesperado: ' + error.message);
+
+      } finally {
+        loginBtn.disabled = false;
+      }
+    });
+  }
 
   // COMPROBAR ADMINISTRADOR
   async function showDashboard() {
+    if (!db) return;
+
     try {
-      const { data: { user }, error: userError } =
-        await db.auth.getUser();
+      const { data, error: userError } = await db.auth.getUser();
+      const user = data?.user;
 
       if (userError || !user) {
         console.error('ERROR USUARIO:', userError);
@@ -82,35 +96,28 @@
         .eq('user_id', user.id)
         .maybeSingle();
 
-      console.log('RESULTADO ADMIN:', admin);
-      console.log('ERROR ADMIN:', adminError);
-
       if (adminError) {
-        console.error('ERROR COMPROBANDO ADMIN:', adminError);
-
+        console.error('ERROR ADMIN:', adminError);
         msg(
           '#loginMsg',
           'Error comprobando administrador: ' + adminError.message
         );
-
         return;
       }
 
       if (!admin) {
         await db.auth.signOut();
-
         msg(
           '#loginMsg',
           'No se encontró tu registro de administrador.'
         );
-
         return;
       }
 
-      console.log('FRACA$QUAD: administrador verificado correctamente.');
+      console.log('FRACA$QUAD: administrador verificado.');
 
-      $('#loginBox').classList.add('hidden');
-      $('#dashboard').classList.remove('hidden');
+      $('#loginBox')?.classList.add('hidden');
+      $('#dashboard')?.classList.remove('hidden');
 
       await loadPosts();
 
@@ -124,194 +131,250 @@
   async function loadPosts() {
     const box = $('#moderationList');
 
-    box.innerHTML =
-      '<p class="notice">Cargando publicaciones…</p>';
+    if (!box || !db) return;
 
-    const { data, error } = await db
-      .from('gallery_posts')
-      .select('*')
-      .order('created_at', { ascending: false });
+    box.textContent = 'Cargando publicaciones…';
 
-    if (error) {
-      console.error('ERROR PUBLICACIONES:', error);
+    try {
+      const { data, error } = await db
+        .from('gallery_posts')
+        .select('*')
+        .order('created_at', { ascending: false });
 
-      box.textContent =
-        'No se pudieron cargar las publicaciones. Revisa los permisos SQL.';
+      if (error) {
+        console.error('ERROR PUBLICACIONES:', error);
+        box.textContent =
+          'No se pudieron cargar las publicaciones: ' + error.message;
+        return;
+      }
 
-      return;
-    }
+      box.replaceChildren();
 
-    box.replaceChildren();
+      if (!data || data.length === 0) {
+        box.textContent = 'Todavía no hay fotografías publicadas.';
+        return;
+      }
 
-    if (!data || !data.length) {
-      box.innerHTML =
-        '<p class="notice">Todavía no hay fotografías publicadas.</p>';
+      for (const post of data) {
+        const row = document.createElement('div');
+        row.className = 'admin-row';
 
-      return;
-    }
+        const img = document.createElement('img');
+        img.className = 'admin-preview';
+        img.src = post.image_url;
+        img.alt = post.title || 'Fotografía publicada';
 
-    for (const post of data) {
-      const row = document.createElement('div');
-      row.className = 'admin-row';
+        const label = document.createElement('span');
+        label.textContent = post.title || 'Sin título';
 
-      const img = document.createElement('img');
-      img.className = 'admin-preview';
-      img.src = post.image_url;
-      img.alt = '';
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'button';
+        del.textContent = 'Eliminar';
 
-      const label = document.createElement('span');
-      label.textContent = post.title;
+        del.addEventListener('click', async () => {
+          if (!confirm('¿Eliminar esta publicación?')) return;
 
-      const del = document.createElement('button');
-      del.textContent = 'Eliminar';
+          del.disabled = true;
 
-      del.addEventListener('click', async () => {
-        if (!confirm('¿Eliminar esta publicación?')) return;
+          try {
+            const { error } = await db
+              .from('gallery_posts')
+              .delete()
+              .eq('id', post.id);
 
-        del.disabled = true;
+            if (error) {
+              console.error('ERROR ELIMINAR:', error);
+              alert('No se pudo eliminar: ' + error.message);
+              del.disabled = false;
+              return;
+            }
 
-        try {
-          const { error } = await db
-            .from('gallery_posts')
-            .delete()
-            .eq('id', post.id);
+            // Eliminar también el archivo de Storage
+            if (post.storage_path) {
+              const { error: storageError } = await db.storage
+                .from('gallery')
+                .remove([post.storage_path]);
 
-          if (error) {
+              if (storageError) {
+                console.error('ERROR STORAGE:', storageError);
+              }
+            }
+
+            await loadPosts();
+
+          } catch (error) {
             console.error('ERROR ELIMINAR:', error);
-            alert('No se pudo eliminar: ' + error.message);
+            alert('Error inesperado: ' + error.message);
             del.disabled = false;
-            return;
           }
+        });
 
-          await loadPosts();
+        row.append(img, label, del);
+        box.append(row);
+      }
 
-        } catch (error) {
-          console.error(error);
-          alert('Error inesperado al eliminar.');
-          del.disabled = false;
-        }
-      });
-
-      row.append(img, label, del);
-      box.append(row);
+    } catch (error) {
+      console.error('ERROR CARGAR PUBLICACIONES:', error);
+      box.textContent = 'Error inesperado al cargar publicaciones.';
     }
   }
 
   // PUBLICAR FOTOGRAFÍAS
-  $('#postForm').addEventListener('submit', async e => {
-    e.preventDefault();
+  if (postForm) {
+    postForm.addEventListener('submit', async event => {
+      event.preventDefault();
 
-    const file = $('#postImage').files[0];
+      // Guardar referencia directa al formulario
+      const form = postForm;
 
-    if (!db) {
-      msg('#postMsg', 'Configura Supabase primero.');
-      return;
-    }
+      const file = $('#postImage')?.files?.[0];
+      const title = $('#postTitle')?.value.trim();
+      const description = $('#postDescription')?.value.trim() || '';
 
-    if (!file) return;
-
-    if (file.size > 8 * 1024 * 1024) {
-      msg('#postMsg', 'La imagen supera 8 MB.');
-      return;
-    }
-
-    const allowed = [
-      'image/jpeg',
-      'image/png',
-      'image/webp'
-    ];
-
-    if (!allowed.includes(file.type)) {
-      msg('#postMsg', 'Formato no permitido. Usa JPG, PNG o WEBP.');
-      return;
-    }
-
-    const btn = $('#publishBtn');
-    btn.disabled = true;
-
-    try {
-      msg('#postMsg', 'Subiendo fotografía…');
-
-      const ext = file.name.split('.').pop().toLowerCase();
-      const path = `${crypto.randomUUID()}.${ext}`;
-
-      const upload = await db.storage
-        .from('gallery')
-        .upload(path, file, {
-          contentType: file.type,
-          upsert: false
-        });
-
-      if (upload.error) {
-        console.error('ERROR SUBIDA:', upload.error);
-
-        msg(
-          '#postMsg',
-          'No se pudo subir: ' + upload.error.message
-        );
-
+      if (!db) {
+        msg('#postMsg', 'Configura Supabase primero.');
         return;
       }
 
-      const { data: { publicUrl } } = db.storage
-        .from('gallery')
-        .getPublicUrl(path);
+      if (!title) {
+        msg('#postMsg', 'Escribe un título.');
+        return;
+      }
 
-      const { error } = await db
-        .from('gallery_posts')
-        .insert({
-          title: $('#postTitle').value.trim(),
-          description: $('#postDescription').value.trim(),
-          image_url: publicUrl,
-          storage_path: path
-        });
+      if (!file) {
+        msg('#postMsg', 'Selecciona una fotografía.');
+        return;
+      }
 
-      if (error) {
-        console.error('ERROR PUBLICACIÓN:', error);
+      if (file.size > 8 * 1024 * 1024) {
+        msg('#postMsg', 'La imagen supera 8 MB.');
+        return;
+      }
 
-        await db.storage
+      const allowed = [
+        'image/jpeg',
+        'image/png',
+        'image/webp'
+      ];
+
+      if (!allowed.includes(file.type)) {
+        msg('#postMsg', 'Formato no permitido. Usa JPG, PNG o WEBP.');
+        return;
+      }
+
+      if (publishBtn) publishBtn.disabled = true;
+
+      let path = null;
+      let uploaded = false;
+
+      try {
+        msg('#postMsg', 'Subiendo fotografía…');
+
+        const ext = file.name.split('.').pop().toLowerCase();
+        path = `${crypto.randomUUID()}.${ext}`;
+
+        const { error: uploadError } = await db.storage
           .from('gallery')
-          .remove([path]);
+          .upload(path, file, {
+            contentType: file.type,
+            upsert: false
+          });
+
+        if (uploadError) {
+          throw new Error('Error al subir imagen: ' + uploadError.message);
+        }
+
+        uploaded = true;
+
+        const { data: publicData } = db.storage
+          .from('gallery')
+          .getPublicUrl(path);
+
+        const publicUrl = publicData?.publicUrl;
+
+        if (!publicUrl) {
+          throw new Error('No se pudo obtener la URL pública.');
+        }
+
+        msg('#postMsg', 'Guardando publicación…');
+
+        const { error: insertError } = await db
+          .from('gallery_posts')
+          .insert({
+            title,
+            description,
+            image_url: publicUrl,
+            storage_path: path
+          });
+
+        if (insertError) {
+          throw new Error(
+            'No se pudo guardar la publicación: ' + insertError.message
+          );
+        }
+
+        // Reiniciar formulario sin depender del evento
+        form.reset();
 
         msg(
           '#postMsg',
-          'La imagen subió, pero no se pudo publicar: ' + error.message
+          '¡Fotografía publicada! Ya está disponible en la página pública.'
         );
 
-        return;
+        await loadPosts();
+
+      } catch (error) {
+        console.error('ERROR PUBLICAR:', error);
+
+        // Limpiar imagen si subió pero falló el registro
+        if (uploaded && path) {
+          const { error: cleanupError } = await db.storage
+            .from('gallery')
+            .remove([path]);
+
+          if (cleanupError) {
+            console.error('ERROR LIMPIANDO STORAGE:', cleanupError);
+          }
+        }
+
+        msg('#postMsg', 'Error inesperado: ' + error.message);
+
+      } finally {
+        if (publishBtn) publishBtn.disabled = false;
       }
-
-      e.currentTarget.reset();
-
-      msg(
-        '#postMsg',
-        '¡Fotografía publicada! Ya está disponible en la página pública.'
-      );
-
-      await loadPosts();
-
-    } catch (error) {
-      console.error('ERROR PUBLICAR:', error);
-      msg('#postMsg', 'Error inesperado: ' + error.message);
-
-    } finally {
-      btn.disabled = false;
-    }
-  });
+    });
+  }
 
   // CERRAR SESIÓN
-  $('#logoutBtn').addEventListener('click', async () => {
-    try {
-      await db.auth.signOut();
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', async () => {
+      if (!db) return;
 
-      $('#dashboard').classList.add('hidden');
-      $('#loginBox').classList.remove('hidden');
-      $('#password').value = '';
+      logoutBtn.disabled = true;
 
-    } catch (error) {
-      console.error('ERROR CERRAR SESIÓN:', error);
-    }
-  });
+      try {
+        const { error } = await db.auth.signOut();
+
+        if (error) throw error;
+
+        $('#dashboard')?.classList.add('hidden');
+        $('#loginBox')?.classList.remove('hidden');
+
+        const password = $('#password');
+        if (password) password.value = '';
+
+        msg('#loginMsg', 'Sesión cerrada correctamente.');
+
+      } catch (error) {
+        console.error('ERROR CERRAR SESIÓN:', error);
+        alert('No se pudo cerrar sesión: ' + error.message);
+
+      } finally {
+        logoutBtn.disabled = false;
+      }
+    });
+  }
 
   // RECUPERAR SESIÓN EXISTENTE
   if (db) {
@@ -321,7 +384,7 @@
         return;
       }
 
-      if (data.session) {
+      if (data?.session) {
         showDashboard();
       }
     });
