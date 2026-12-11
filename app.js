@@ -683,7 +683,6 @@
    .from('gallery_comments')
    .insert({
     post_id: activeModalState.post.id,
-    visitor_id: visitorId,
     display_name: authorNick,
     body: bodyText
    })
