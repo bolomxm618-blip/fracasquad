@@ -6,274 +6,310 @@
   <title>FRACA$QUAD — Clan &amp; Comunidad</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <style>
-    /* Ajustes puntuales sin alterar la escala general de styles.css */
-    .visitor-modal{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,10,.86);backdrop-filter:blur(6px)}
+    .visitor-modal{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:16px;background:#050508e6;backdrop-filter:blur(6px)}
     .visitor-modal.hidden{display:none}
-    .visitor-card{width:100%;max-width:400px;background:#130e1c;border:1px solid #5a3873;border-radius:12px;padding:20px;display:grid;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.75)}
-    .visitor-card h2{margin:0;font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;font-size:24px;color:#fff}
-    .visitor-card p{margin:0;font-size:13px;color:#c9c1d6;line-height:1.5}
-    .visitor-card label{display:grid;gap:5px;font-size:12px;font-weight:700;color:#dfd7ea}
-    .visitor-card input{width:100%;box-sizing:border-box;border:1px solid #49335b;background:#0d0914;color:#fff;border-radius:8px;padding:9px 11px;font-size:13px}
-    .visitor-error{margin:0;font-size:12px;color:#ff8ea1;min-height:14px}
-    .visitor-badge-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:7px 11px;border-radius:8px;background:#161020;border:1px solid #352545;font-size:12px;color:#d6cde3}
-    .btn-ghost-sm{border:1px solid #593a70;background:#1e1429;color:#fff;border-radius:6px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer}
-    .section-stack{display:grid;gap:12px}
-    .clan-card-item{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:start;padding:11px;border-radius:10px;background:#130e1c;border:1px solid #2d203b}
-    .clan-card-item.no-img{grid-template-columns:1fr}
-    .clan-card-thumb{width:92px;height:68px;object-fit:cover;border-radius:7px;background:#1b1326}
-    .clan-card-body h3{margin:0 0 3px;font-size:15px;color:#fff}
-    .clan-card-meta{font-size:11px;color:#b59cd1;margin-bottom:5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-    .clan-card-body p{margin:0;font-size:12px;color:#cfc7dc;line-height:1.5;white-space:pre-line}
-    .clan-card-extra{margin-top:6px;padding-top:6px;border-top:1px solid #281c36;font-size:12px;color:#e7d8fa}
-    .status-tag{padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;text-transform:uppercase;background:#261636;color:#dfb8ff;border:1px solid #6b3b94}
-    .stream-link-btn{display:inline-block;margin-top:7px;padding:6px 11px;border-radius:7px;background:linear-gradient(110deg,#8d20ce,#54118b);color:#fff;text-decoration:none;font-size:12px;font-weight:700}
-    .stream-video-player{width:100%;max-height:280px;border-radius:8px;margin-top:7px;background:#000}
-    .member-photo-box{width:100%;height:110px;object-fit:cover;border-radius:7px;margin-bottom:7px;display:block}
-    .member-nick{color:#c89eff;font-size:12px}
-    .member-role{font-size:12px;color:#b8adc9;margin-top:2px}
-    .member-bio{font-size:12px;color:#cfc7dc;margin:5px 0 0;line-height:1.4}
-    .ig-feed{display:grid;gap:14px}
-    .ig-post{background:#120d1b;border:1px solid #2e203d;border-radius:10px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}
-    .ig-media{background:#09060e;display:flex;align-items:center;justify-content:center;max-height:380px}
-    .ig-media img{width:100%;height:100%;max-height:380px;object-fit:cover;display:block}
-    .ig-side{display:flex;flex-direction:column;justify-content:space-between;padding:12px;gap:10px;border-left:1px solid #251933}
-    .ig-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-    .ig-head h3{margin:0;font-size:15px;color:#fff}
-    .ig-author{font-size:11px;color:#b89fd6}
-    .ig-caption{margin:5px 0 0;font-size:12px;color:#d8d0e6;line-height:1.45}
-    .ig-actions{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #241830;border-bottom:1px solid #241830}
-    .ig-comments-col{display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto;padding-right:4px}
-    .ig-comment-item{background:#191226;border:1px solid #2b1e3b;border-radius:7px;padding:6px 9px;font-size:12px;line-height:1.4}
-    .ig-comment-item strong{color:#e5c7ff;display:block;font-size:11px;margin-bottom:2px}
-    .ig-comment-item span{color:#ded7ea;word-break:break-word}
-    @media(max-width:820px){
-      .ig-post{grid-template-columns:1fr}
-      .ig-side{border-left:none;border-top:1px solid #251933}
-    }
-    @media(max-width:540px){
-      .clan-card-item{grid-template-columns:1fr}
-      .clan-card-thumb{width:100%;height:140px}
+    .visitor-card{width:min(420px,95vw);background:#121116;border:1px solid #4c315c;border-radius:14px;padding:20px;display:grid;gap:12px;box-shadow:0 20px 55px #000}
+    .visitor-card h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-style:italic;font-size:26px;color:#fff}
+    .visitor-card p{margin:0;font-size:12px;color:#b8b0c2;line-height:1.5}
+    .visitor-card label{display:grid;gap:6px;font-size:11px;color:#dfd7ea}
+    .visitor-card input{width:100%;border:1px solid #39333f;border-radius:7px;background:#09090c;color:#fff;padding:10px 12px;font:12px Inter,Arial;outline:none}
+    .visitor-card input:focus{border-color:#a43be2}
+    .visitor-error{margin:0;font-size:11px;color:#ff8ea1;min-height:14px}
+    .visitor-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:8px 12px;border-radius:9px;background:#15121c;border:1px solid #352b40;font-size:11px;color:#d6cde3}
+    .mini-pill-btn{border:1px solid #553268;background:#191221;color:#fff;border-radius:20px;padding:5px 11px;font-size:10px;font-weight:700;cursor:pointer}
+    .mini-pill-btn:hover{border-color:var(--purple)}
+    .stack-list{display:grid;gap:10px}
+    .info-entry{display:grid;grid-template-columns:88px 1fr;gap:12px;align-items:start;padding:11px;border:1px solid #352e3c;border-radius:10px;background:#141219}
+    .info-entry.no-media{grid-template-columns:1fr}
+    .info-thumb{width:88px;height:66px;object-fit:cover;border-radius:7px;background:#09090c;display:block}
+    .info-body h3{margin:0 0 4px;font-size:13px;color:#fff}
+    .info-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:5px;font-size:10px;color:#b59cd1}
+    .info-body p{margin:0;font-size:11px;color:#c9c2d4;line-height:1.5;white-space:pre-line}
+    .info-extra{margin-top:7px;padding-top:7px;border-top:1px solid #2b2333;font-size:11px;color:#e7d8fa}
+    .stream-btn{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:7px 12px;border-radius:20px;background:linear-gradient(110deg,#8d20ce,#54118b);color:#fff;font-size:11px;font-weight:700}
+    .stream-video{width:100%;max-height:260px;border-radius:8px;margin-top:8px;background:#000;display:block}
+    .member-card p{font-size:10px;color:#c7c0d2;margin:4px 0 8px;padding:0 7px;line-height:1.4}
+    @media(max-width:650px){
+      .info-entry{grid-template-columns:1fr}
+      .info-thumb{width:100%;height:145px}
     }
   </style>
 </head>
 <body>
 
-<div class="bg" aria-hidden="true">
-  <video id="bgVideo" autoplay muted loop playsinline preload="metadata"></video>
-  <div class="bg-scrim"></div>
-</div>
-
-<!-- MODAL DE BIENVENIDA / IDENTIDAD DE VISITANTE -->
-<div id="visitorModal" class="visitor-modal hidden" role="dialog" aria-modal="true" aria-labelledby="visitorModalTitle">
+<!-- MODAL DE BIENVENIDA / APODO DE VISITANTE -->
+<div id="visitorModal" class="visitor-modal hidden" role="dialog" aria-modal="true" aria-labelledby="visitorTitle">
   <div class="visitor-card">
-    <h2 id="visitorModalTitle">Bienvenido a FRACA$QUAD</h2>
-    <p>Elige un apodo para interactuar con likes y comentarios en la galería. Quedará guardado en tu dispositivo y podrás cambiarlo cuando quieras.</p>
+    <h2 id="visitorTitle">Bienvenido a FRACA$QUAD</h2>
+    <p>Elige un apodo para dar like y comentar en la galería. Quedará guardado en tu navegador y podrás cambiarlo cuando quieras.</p>
     <form id="visitorForm">
       <label>Tu apodo en la comunidad
         <input id="visitorNicknameInput" type="text" maxlength="24" minlength="2" required placeholder="Ej. BolitoFF, Shadow99...">
       </label>
       <p id="visitorError" class="visitor-error"></p>
-      <button type="submit" class="button button-primary" id="visitorSaveBtn">Entrar a FRACA$QUAD</button>
+      <div class="admin-actions">
+        <button type="submit" class="button button-primary" id="visitorSaveBtn">Entrar</button>
+      </div>
     </form>
   </div>
 </div>
 
-<header class="site-header">
-  <div class="wrap header-inner">
-    <a class="wordmark" href="#inicio">FRACA$QUAD</a>
-    <nav class="nav" aria-label="Principal">
-      <a href="#inicio">Inicio</a>
-      <a href="#victorias">Victorias</a>
-      <a href="#integrantes">Integrantes</a>
-      <a href="#torneos">Torneos</a>
-      <a href="#eventos">Eventos</a>
-      <a href="#transmisiones">Transmisiones</a>
-      <a href="#logros">Logros</a>
-      <a href="#noticias">Noticias</a>
-      <a href="#galeria">Galería</a>
-      <a href="#contacto">Contacto</a>
-    </nav>
-    <div class="socials">
-      <a id="tiktokLink" class="icon-btn" href="#" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
-      </a>
-      <a id="discordLink" class="icon-btn" href="#" target="_blank" rel="noopener noreferrer" aria-label="Discord">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
-      </a>
-    </div>
+<header class="topbar">
+  <a class="wordmark" href="#inicio">FRACA$QUAD</a>
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Abrir menú">☰</button>
+  <nav id="mainNav" aria-label="Principal">
+    <a href="#inicio">Inicio</a>
+    <a href="#victorias">Victorias</a>
+    <a href="#integrantes">Integrantes</a>
+    <a href="#torneos">Torneos</a>
+    <a href="#eventos">Eventos</a>
+    <a href="#transmisiones">Transmisiones</a>
+    <a href="#logros">Logros</a>
+    <a href="#noticias">Noticias</a>
+    <a href="#galeria">Galería</a>
+    <a href="#contacto">Contacto</a>
+  </nav>
+  <div class="social-mini">
+    <a id="tiktokTop" href="#" target="_blank" rel="noopener noreferrer" aria-label="TikTok">♪</a>
+    <a id="discordTop" href="#" target="_blank" rel="noopener noreferrer" aria-label="Discord">👾</a>
   </div>
 </header>
 
-<main>
-  <!-- PORTADA -->
-  <section id="inicio" class="hero wrap">
-    <div class="hero-copy">
-      <h1 id="heroTitle" class="hero-title"></h1>
-      <p id="heroSubtitle" class="hero-sub"></p>
-      <div class="hero-actions">
-        <a id="heroPrimaryCta" class="button button-primary" href="#torneos"></a>
-        <a id="heroSecondaryCta" class="button" href="#victorias"></a>
-      </div>
+<section id="inicio" class="hero section-wrap">
+  <div class="hero-art">
+    <img id="heroBadgeImg" src="" alt="" width="355" height="285">
+  </div>
+  <div class="hero-copy">
+    <div id="heroEyebrow" class="eyebrow">CLAN COMPETITIVO · FREE FIRE</div>
+    <h1 id="heroTitle">FRACA$QUAD</h1>
+    <p id="heroSubtitle" class="slogan"></p>
+    <div class="hero-line"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;">
+      <a id="heroPrimaryCta" class="button button-primary" href="#torneos">Torneos</a>
+      <a id="heroSecondaryCta" class="button" style="border:1px solid #4c315c;background:#19131e;" href="#victorias">Últimas victorias</a>
     </div>
-    <aside class="hero-badge" aria-label="Identidad del clan">
-      <img id="heroBadgeImg" src="" alt="" width="240" height="240">
-      <div id="heroBadgeTag" class="hero-badge-tag"></div>
-    </aside>
-  </section>
+  </div>
+  <div id="heroBadgeTag" class="hero-tag"></div>
+</section>
 
-  <!-- VICTORIAS E INTEGRANTES -->
-  <section class="wrap grid-2">
-    <section id="victorias" class="panel">
-      <div class="section-head">
-        <h2>Últimas victorias</h2>
-        <span id="winsCountLabel" class="status-pill">18 salas ganadas</span>
-      </div>
-      <div class="carousel">
-        <div class="carousel-stage">
-          <div id="carouselTrack" class="carousel-track"></div>
-        </div>
-        <div class="carousel-controls">
-          <button type="button" class="car-btn" id="prevBtn">← Anterior</button>
-          <button type="button" class="car-btn" id="pauseBtn">❚❚ Pausar</button>
-          <button type="button" class="car-btn" id="nextBtn">Siguiente →</button>
-          <span id="carCounter" class="car-counter"></span>
-        </div>
-      </div>
-    </section>
+<div class="section-wrap">
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-icon">🏆</div>
+      <div><small>Salas ganadas</small><strong id="statWins">18</strong></div>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">👥</div>
+      <div><small>Integrantes</small><strong id="statMembers">0</strong></div>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">⚔️</div>
+      <div><small>Torneos</small><strong id="statTournaments">0</strong></div>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">📸</div>
+      <div><small>Galería</small><strong id="statPosts">0</strong></div>
+    </div>
+  </div>
+</div>
 
-    <section id="integrantes" class="panel">
-      <div class="section-head">
-        <h2>Integrantes</h2>
-        <span class="status-pill">Nuestro equipo</span>
-      </div>
-      <div id="membersGrid" class="members-grid"></div>
-    </section>
-  </section>
-
-  <!-- TORNEOS E INSCRIPCIONES -->
-  <section id="torneos" class="wrap grid-2">
-    <section class="panel">
-      <div class="section-head">
-        <h2>Torneos</h2>
-        <span class="status-pill">Competencias y resultados</span>
-      </div>
-      <div id="tournamentsList" class="section-stack"></div>
-    </section>
-
-    <section id="inscripciones" class="panel">
-      <div class="section-head">
-        <h2>Inscripciones</h2>
-        <span class="status-pill">Registro oficial</span>
-      </div>
-      <p id="regHint" class="form-hint"></p>
-      <form id="regForm" class="form-grid">
-        <label>Nombre de jugador
-          <input id="regPlayer" name="player" type="text" required maxlength="40" placeholder="Tu nombre en el juego">
-        </label>
-        <label>Nick de Free Fire
-          <input id="regFfNick" name="ff_nick" type="text" required maxlength="40" placeholder="Ej. FRACA·Bolito">
-        </label>
-        <label>ID de jugador
-          <input id="regPlayerId" name="player_id" type="text" required maxlength="30" placeholder="Ej. 123456789">
-        </label>
-        <label>Región
-          <select id="regRegion" name="region" required>
-            <option value="">Selecciona tu región</option>
-            <option value="EE.UU. / Norteamérica">EE.UU. / Norteamérica</option>
-            <option value="Sudamérica (SAM)">Sudamérica (SAM)</option>
-            <option value="Brasil (BR)">Brasil (BR)</option>
-            <option value="Europa">Europa</option>
-            <option value="Otra región">Otra región</option>
-          </select>
-        </label>
-        <label>Rol en escuadra
-          <select id="regRole" name="role" required>
-            <option value="">Selecciona tu rol</option>
-            <option value="Rusher">Rusher</option>
-            <option value="Soporte">Soporte</option>
-            <option value="Francotirador / Sniper">Francotirador / Sniper</option>
-            <option value="IGL / Estratega">IGL / Estratega</option>
-            <option value="Flexible">Flexible</option>
-          </select>
-        </label>
-        <label>Torneo
-          <select id="regTournament" name="tournament" required></select>
-        </label>
-        <label class="full">Contacto (WhatsApp o Discord)
-          <input id="regContact" name="contact" type="text" maxlength="80" placeholder="Opcional — ej. @usuario o +503...">
-        </label>
-        <button type="submit" class="button button-primary full" id="regSubmit">Enviar inscripción</button>
-      </form>
-      <p id="regStatus" class="form-status" role="status"></p>
-    </section>
-  </section>
-
-  <!-- EVENTOS DEL CLAN Y TRANSMISIONES -->
-  <section class="wrap grid-2">
-    <section id="eventos" class="panel">
-      <div class="section-head">
-        <h2>Eventos del clan</h2>
-        <span class="status-pill">Salas y actividades</span>
-      </div>
-      <div id="eventsList" class="section-stack"></div>
-    </section>
-
-    <section id="transmisiones" class="panel">
-      <div class="section-head">
-        <h2>Transmisiones</h2>
-        <span class="status-pill">En vivo y clips</span>
-      </div>
-      <div id="streamsList" class="section-stack"></div>
-    </section>
-  </section>
-
-  <!-- LOGROS Y NOTICIAS -->
-  <section class="wrap grid-2">
-    <section id="logros" class="panel">
-      <div class="section-head">
-        <h2>Logros</h2>
-        <span class="status-pill">Historial de triunfos</span>
-      </div>
-      <div id="achievementsList" class="section-stack"></div>
-    </section>
-
-    <section id="noticias" class="panel">
-      <div class="section-head">
-        <h2>Noticias del clan</h2>
-        <span class="status-pill">Comunicados</span>
-      </div>
-      <div id="newsList" class="section-stack"></div>
-    </section>
-  </section>
-
-  <!-- GALERÍA ESTILO INSTAGRAM -->
-  <section id="galeria" class="wrap panel">
+<main class="section-wrap content-grid">
+  <!-- CARRUSEL 3D DE VICTORIAS -->
+  <section id="victorias" class="panel wide">
     <div class="section-head">
-      <h2>Galería</h2>
-      <span class="status-pill">Comunidad · Likes y comentarios</span>
+      <div>
+        <span class="section-icon">🏆</span>
+        <h2>Últimas victorias</h2>
+      </div>
+      <span id="winsCountLabel" class="status-pill">18 salas ganadas</span>
     </div>
-    <div class="visitor-badge-row">
+    <div class="slider3d-wrap">
+      <div id="slider3dStage" class="slider3d-stage"></div>
+      <div class="slider3d-controls">
+        <button type="button" class="slider3d-btn" id="prevBtn">← Anterior</button>
+        <button type="button" class="slider3d-btn" id="pauseBtn">❚❚ Pausar</button>
+        <button type="button" class="slider3d-btn" id="nextBtn">Siguiente →</button>
+        <span id="carCounter" class="slider3d-status"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTEGRANTES -->
+  <section id="integrantes" class="panel">
+    <div class="section-head">
+      <div>
+        <span class="section-icon">👥</span>
+        <h2>Integrantes</h2>
+      </div>
+      <span class="status-pill">Equipo</span>
+    </div>
+    <div id="membersGrid" class="members-grid"></div>
+  </section>
+
+  <!-- TORNEOS -->
+  <section id="torneos" class="panel">
+    <div class="section-head">
+      <div>
+        <span class="section-icon">⚔️</span>
+        <h2>Torneos</h2>
+      </div>
+      <span class="status-pill">Oficiales</span>
+    </div>
+    <div id="tournamentsList" class="stack-list"></div>
+  </section>
+
+  <!-- INSCRIPCIONES -->
+  <section id="inscripciones" class="panel">
+    <div class="section-head">
+      <div>
+        <span class="section-icon">📝</span>
+        <h2>Inscripciones</h2>
+      </div>
+      <span class="status-pill">Registro</span>
+    </div>
+    <p id="regHint" class="form-note"></p>
+    <form id="regForm" class="form-stack">
+      <label>Nombre de jugador
+        <input id="regPlayer" name="player" type="text" required maxlength="40" placeholder="Tu nombre en el juego">
+      </label>
+      <label>Nick de Free Fire
+        <input id="regFfNick" name="ff_nick" type="text" required maxlength="40" placeholder="Ej. FRACA·Bolito">
+      </label>
+      <label>ID de jugador
+        <input id="regPlayerId" name="player_id" type="text" required maxlength="30" placeholder="Ej. 123456789">
+      </label>
+      <label>Región
+        <select id="regRegion" name="region" required>
+          <option value="">Selecciona tu región</option>
+          <option value="EE.UU. / Norteamérica">EE.UU. / Norteamérica</option>
+          <option value="Sudamérica (SAM)">Sudamérica (SAM)</option>
+          <option value="Brasil (BR)">Brasil (BR)</option>
+          <option value="Europa">Europa</option>
+          <option value="Otra región">Otra región</option>
+        </select>
+      </label>
+      <label>Rol en escuadra
+        <select id="regRole" name="role" required>
+          <option value="">Selecciona tu rol</option>
+          <option value="Rusher">Rusher</option>
+          <option value="Soporte">Soporte</option>
+          <option value="Francotirador / Sniper">Francotirador / Sniper</option>
+          <option value="IGL / Estratega">IGL / Estratega</option>
+          <option value="Flexible">Flexible</option>
+        </select>
+      </label>
+      <label>Torneo
+        <select id="regTournament" name="tournament" required></select>
+      </label>
+      <label>Contacto (WhatsApp o Discord)
+        <input id="regContact" name="contact" type="text" maxlength="80" placeholder="Opcional — ej. @usuario o +503...">
+      </label>
+      <button type="submit" class="button button-primary" id="regSubmit">Enviar inscripción</button>
+    </form>
+    <p id="regStatus" class="form-note" role="status" style="margin-top:8px;"></p>
+  </section>
+
+  <!-- EVENTOS DEL CLAN -->
+  <section id="eventos" class="panel">
+    <div class="section-head">
+      <div>
+        <span class="section-icon">📅</span>
+        <h2>Eventos del clan</h2>
+      </div>
+      <span class="status-pill">Salas</span>
+    </div>
+    <div id="eventsList" class="stack-list"></div>
+  </section>
+
+  <!-- TRANSMISIONES -->
+  <section id="transmisiones" class="panel">
+    <div class="section-head">
+      <div>
+        <span class="section-icon">📺</span>
+        <h2>Transmisiones</h2>
+      </div>
+      <span class="status-pill">En vivo</span>
+    </div>
+    <div id="streamsList" class="stack-list"></div>
+  </section>
+
+  <!-- LOGROS -->
+  <section id="logros" class="panel">
+    <div class="section-head">
+      <div>
+        <span class="section-icon">🏅</span>
+        <h2>Logros</h2>
+      </div>
+      <span class="status-pill">Triunfos</span>
+    </div>
+    <div id="achievementsList" class="stack-list"></div>
+  </section>
+
+  <!-- NOTICIAS -->
+  <section id="noticias" class="panel">
+    <div class="section-head">
+      <div>
+        <span class="section-icon">📰</span>
+        <h2>Noticias del clan</h2>
+      </div>
+      <span class="status-pill">Avisos</span>
+    </div>
+    <div id="newsList" class="stack-list"></div>
+  </section>
+
+  <!-- GALERÍA -->
+  <section id="galeria" class="panel wide">
+    <div class="section-head">
+      <div>
+        <span class="section-icon">📸</span>
+        <h2>Galería</h2>
+      </div>
+      <span class="status-pill">Comunidad</span>
+    </div>
+    <div class="visitor-bar">
       <span>Visitando como: <strong id="currentVisitorLabel">Invitado</strong></span>
-      <button type="button" class="btn-ghost-sm" id="changeVisitorBtn">Cambiar apodo</button>
+      <button type="button" class="mini-pill-btn" id="changeVisitorBtn">Cambiar apodo</button>
     </div>
-    <p id="galleryHint" class="form-hint"></p>
-    <div id="galleryFeed" class="ig-feed"></div>
+    <p id="galleryHint" class="form-note"></p>
+    <div id="galleryFeed" class="photo-feed"></div>
   </section>
 
   <!-- CONTACTO -->
-  <section id="contacto" class="wrap panel">
+  <section id="contacto" class="panel wide contact-panel">
     <div class="section-head">
-      <h2>Contacto</h2>
-      <span class="status-pill">Canales oficiales</span>
+      <div>
+        <span class="section-icon">📡</span>
+        <h2>Contacto</h2>
+      </div>
+      <span class="status-pill">Canales</span>
     </div>
-    <div id="contactLinks" class="contact-links"></div>
+    <p>Conecta con FRACA$QUAD a través de nuestras redes oficiales o el panel privado del clan.</p>
+    <div id="contactLinks" class="social-large"></div>
   </section>
 </main>
 
-<footer class="wrap site-footer">
+<!-- LIGHTBOX PARA AMPLIAR SALAS DEL CARRUSEL 3D -->
+<div id="roomLightbox" class="room-lightbox hidden" role="dialog" aria-modal="true">
+  <div class="room-lightbox-backdrop" id="lightboxBackdrop"></div>
+  <div class="room-lightbox-box">
+    <button type="button" class="room-lightbox-close" id="lightboxClose" aria-label="Cerrar">✕</button>
+    <img id="lightboxImg" src="" alt="">
+    <div class="room-lightbox-bar">
+      <span id="lightboxCap"></span>
+      <div class="room-lightbox-nav">
+        <button type="button" class="slider3d-btn" id="lightboxPrev">← Anterior</button>
+        <button type="button" class="slider3d-btn" id="lightboxNext">Siguiente →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="footer-brand">FRACA$QUAD</div>
+  <p id="footerQuote">Donde cae FRACA$QUAD, se respeta.</p>
   <span id="footerText"></span>
   <a class="admin-link" href="admin.html">Panel privado</a>
 </footer>
