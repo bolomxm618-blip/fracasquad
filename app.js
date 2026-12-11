@@ -1,891 +1,661 @@
 (() => {
-  'use strict';
+ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+ const cfg = window.FRACA_CONFIG || {};
+ const configured = !!(cfg.supabaseUrl?.startsWith('https://') && cfg.supabaseAnonKey && !cfg.supabaseAnonKey.startsWith('PEGA_'));
+ const db = configured && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
 
-  const $ = s => document.querySelector(s);
-  const cfg = window.FRACA_CONFIG || {};
+ const visitorKey = 'fracasquad_visitor_id';
+ let visitorId = localStorage.getItem(visitorKey);
+ if (!visitorId) {
+  visitorId = crypto.randomUUID();
+  localStorage.setItem(visitorKey, visitorId);
+ }
+ const visitorNameKey = 'fracasquad_visitor_nick';
+ let visitorNick = localStorage.getItem(visitorNameKey) || '';
 
-  // Menú móvil
-  const menuToggle = $('#menuToggle');
-  const mainNav = $('#mainNav');
-  menuToggle?.addEventListener('click', () => {
-    mainNav?.classList.toggle('open');
+ const demoKey = 'fracasquad_demo_content_v1';
+
+ function formatCreationTime(dateStr) {
+  if (!dateStr) return '1 año y 6 meses';
+  const start = new Date(dateStr + 'T00:00:00');
+  if (Number.isNaN(start.getTime())) return '1 año y 6 meses';
+  const now = new Date();
+  let years = now.getFullYear() - start.getFullYear();
+  let months = now.getMonth() - start.getMonth();
+  if (now.getDate() < start.getDate()) months--;
+  if (months < 0) { years--; months += 12; }
+  if (years <= 0 && months <= 0) return 'Menos de 1 mes';
+  const parts = [];
+  if (years > 0) parts.push(`${years} ${years === 1 ? 'año' : 'años'}`);
+  if (months > 0) parts.push(`${months} ${months === 1 ? 'mes' : 'meses'}`);
+  return parts.join(' y ');
+ }
+
+ const defaults = {
+  stats: { wins: '—', matches: '18', members: '5', creationTime: formatCreationTime(cfg.foundedDate || '2025-06-10') },
+  members: [],
+  tournaments: [],
+  events: [],
+  streams: [],
+  achievements: [],
+  news: []
+ };
+
+ const getData = () => {
+  try {
+   const raw = JSON.parse(localStorage.getItem(demoKey) || '{}');
+   const mergedStats = { ...defaults.stats, ...(raw.stats || {}) };
+   if (!mergedStats.matches || mergedStats.matches === '—') mergedStats.matches = '18';
+   if (!mergedStats.members || mergedStats.members === '—') mergedStats.members = '5';
+   mergedStats.creationTime = formatCreationTime(cfg.foundedDate || '2025-06-10');
+   return { ...defaults, ...raw, stats: mergedStats };
+  } catch {
+   return { ...defaults, stats: { ...defaults.stats } };
+  }
+ };
+
+ const setData = d => localStorage.setItem(demoKey, JSON.stringify(d));
+ if ($('#year')) $('#year').textContent = String(new Date().getFullYear());
+
+ const menu = $('#mainNav'), toggle = $('#menuToggle');
+ toggle?.addEventListener('click', () => {
+  const open = menu.classList.toggle('open');
+  toggle.setAttribute('aria-expanded', String(open));
+ });
+ $$('#mainNav a').forEach(a => a.addEventListener('click', () => menu?.classList.remove('open')));
+
+ const social = {
+  tiktok: 'https://www.tiktok.com/@bolo7_x7?_r=1&_t=ZS-9C7mvjU2dT0',
+  discord: 'https://discord.gg/bj6A8z8ug',
+  whatsapp: 'https://chat.whatsapp.com/I4RZiho1YbBLwPFRprADKm?s=cl&p=i&iam=2'
+ };
+ $$('[data-social]').forEach(a => {
+  const u = social[a.dataset.social] || cfg.social?.[a.dataset.social];
+  if (u) { a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+ });
+
+ function render(d) {
+  Object.entries(d.stats || {}).forEach(([k, v]) => {
+   const el = document.querySelector(`[data-stat="${k}"]`);
+   if (el) el.textContent = v || '—';
   });
-  mainNav?.querySelectorAll('a').forEach(a => {
-    a.addEventListener('click', () => mainNav.classList.remove('open'));
-  });
 
-  // Portada, redes y contacto
-  const hero = cfg.hero || {};
-  if ($('#heroTitle')) $('#heroTitle').textContent = hero.title || 'FRACA$QUAD';
-  if ($('#heroSubtitle')) $('#heroSubtitle').textContent = hero.subtitle || '';
-
-  const pCta = $('#heroPrimaryCta');
-  if (pCta && hero.primaryCta) {
-    pCta.textContent = hero.primaryCta.label;
-    pCta.href = hero.primaryCta.href;
-  }
-  const sCta = $('#heroSecondaryCta');
-  if (sCta && hero.secondaryCta) {
-    sCta.textContent = hero.secondaryCta.label;
-    sCta.href = hero.secondaryCta.href;
-  }
-
-  const badge = cfg.badge || {};
-  const badgeImg = $('#heroBadgeImg');
-  if (badgeImg) {
-    if (badge.src) {
-      badgeImg.src = badge.src;
-      badgeImg.alt = badge.alt || 'FRACA$QUAD';
-      badgeImg.addEventListener('error', () => {
-        badgeImg.style.display = 'none';
-      }, { once: true });
-    } else {
-      badgeImg.style.display = 'none';
-    }
-  }
-  if ($('#heroBadgeTag')) $('#heroBadgeTag').textContent = badge.tag || 'FRACA$QUAD';
-
-  const socials = cfg.socials || {};
-  if ($('#tiktokTop') && socials.tiktok) $('#tiktokTop').href = socials.tiktok;
-  if ($('#discordTop') && socials.discord) $('#discordTop').href = socials.discord;
-
-  const contactBox = $('#contactLinks');
-  if (contactBox && Array.isArray(cfg.contact)) {
-    contactBox.replaceChildren();
-    for (const c of cfg.contact) {
-      const a = document.createElement('a');
-      a.href = c.href;
-      a.textContent = c.label;
-      if (/^https?:\/\//i.test(c.href)) {
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-      }
-      contactBox.append(a);
-    }
-  }
-
-  if ($('#footerText')) {
-    $('#footerText').textContent =
-      cfg.footerText || `© ${new Date().getFullYear()} FRACA$QUAD`;
-  }
-
-  // Supabase
-  const hasSupabase =
-    typeof cfg.supabaseUrl === 'string' &&
-    cfg.supabaseUrl.startsWith('https://') &&
-    typeof cfg.supabaseAnonKey === 'string' &&
-    cfg.supabaseAnonKey.length > 0 &&
-    !cfg.supabaseAnonKey.startsWith('PEGA_');
-
-  const db = hasSupabase && window.supabase
-    ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey)
-    : null;
-
-  // Identidad de visitante (modal + cambiar apodo)
-  const VISITOR_STORAGE_KEY = 'fracasquad_visitor_v1';
-  const visitorModal = $('#visitorModal');
-  const visitorForm = $('#visitorForm');
-  const visitorInput = $('#visitorNicknameInput');
-  const visitorError = $('#visitorError');
-  const currentVisitorLabel = $('#currentVisitorLabel');
-
-  function getStoredVisitor() {
-    try {
-      const raw = localStorage.getItem(VISITOR_STORAGE_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.visitor_id && parsed.display_name) return parsed;
-    } catch (_) {}
-    return null;
-  }
-
-  function saveStoredVisitor(v) {
-    localStorage.setItem(VISITOR_STORAGE_KEY, JSON.stringify(v));
-    if (currentVisitorLabel) currentVisitorLabel.textContent = v.display_name;
-  }
-
-  function openVisitorModal(force = false) {
-    const current = getStoredVisitor();
-    if (!force && current) {
-      if (currentVisitorLabel) currentVisitorLabel.textContent = current.display_name;
-      visitorModal?.classList.add('hidden');
-      return;
-    }
-    if (visitorInput) visitorInput.value = current?.display_name || '';
-    if (visitorError) visitorError.textContent = '';
-    visitorModal?.classList.remove('hidden');
-    setTimeout(() => visitorInput?.focus(), 40);
-  }
-
-  $('#changeVisitorBtn')?.addEventListener('click', () => openVisitorModal(true));
-
-  visitorForm?.addEventListener('submit', async e => {
-    e.preventDefault();
-    const nick = (visitorInput?.value || '').trim();
-    if (nick.length < 2 || nick.length > 24) {
-      if (visitorError) visitorError.textContent = 'Escribe un apodo entre 2 y 24 caracteres.';
-      return;
-    }
-
-    const existing = getStoredVisitor();
-    const visitorId = existing?.visitor_id || crypto.randomUUID();
-    const visitorToken = existing?.visitor_token || crypto.randomUUID().replace(/-/g, '');
-
-    if (db) {
-      try {
-        const { data: taken } = await db
-          .from('visitor_profiles')
-          .select('visitor_id, display_name')
-          .ilike('display_name', nick)
-          .neq('visitor_id', visitorId)
-          .limit(1);
-
-        if (taken && taken.length > 0) {
-          if (visitorError) visitorError.textContent = 'Ese apodo ya está en uso. Prueba otro.';
-          return;
-        }
-
-        const { error: upsertErr } = await db
-          .from('visitor_profiles')
-          .upsert({
-            visitor_id: visitorId,
-            visitor_token: visitorToken,
-            display_name: nick,
-            updated_at: new Date().toISOString()
-          }, { onConflict: 'visitor_id' });
-
-        if (upsertErr && upsertErr.code === '23505') {
-          if (visitorError) visitorError.textContent = 'Ese apodo ya pertenece a otro visitante.';
-          return;
-        }
-      } catch (_) {}
-    }
-
-    saveStoredVisitor({
-      visitor_id: visitorId,
-      visitor_token: visitorToken,
-      display_name: nick
+  const mg = $('#membersGrid');
+  if (mg) {
+   mg.replaceChildren();
+   if (!d.members?.length) {
+    mg.innerHTML = '<div class="empty-member"><div class="avatar-placeholder">＋</div><b>Espacio disponible</b><small>Agrega integrantes desde administración.</small></div>';
+   } else {
+    d.members.forEach(m => {
+     const el = document.createElement('article');
+     el.className = 'member-card';
+     const img = document.createElement('img');
+     img.alt = m.name || 'Fotografía de integrante';
+     img.src = m.photo || m.photo_url || 'assets/logo-referencia.png';
+     const b = document.createElement('b');
+     b.textContent = m.nickname ? `${m.name} (${m.nickname})` : m.name;
+     const sm = document.createElement('small');
+     sm.textContent = m.role || 'Integrante';
+     el.append(img, b, sm);
+     mg.append(el);
     });
-    visitorModal?.classList.add('hidden');
-  });
-
-  openVisitorModal(false);
-
-  function ensureVisitorIdentity() {
-    const v = getStoredVisitor();
-    if (!v) {
-      openVisitorModal(true);
-      return null;
-    }
-    return v;
+   }
   }
 
-  // Carrusel 3D de victorias + Lightbox
-  const stage = $('#slider3dStage');
-  const counter = $('#carCounter');
-  const pauseBtn = $('#pauseBtn');
-  const lightbox = $('#roomLightbox');
-  const lightboxImg = $('#lightboxImg');
-  const lightboxCap = $('#lightboxCap');
+  const tl = $('#tournamentList'), sel = $('#tournamentSelect');
+  const combinedTournaments = [...(d.tournaments || []), ...(d.events || [])];
+  if (tl && sel) {
+   tl.replaceChildren();
+   sel.innerHTML = '<option value="">Selecciona un torneo</option>';
+   const open = (d.tournaments || []).filter(t => String(t.status || '').toLowerCase() !== 'finalizado');
+   if (!combinedTournaments.length) {
+    tl.innerHTML = '<div class="empty-state"><b>Aún no hay torneos publicados</b><p>Los eventos oficiales aparecerán aquí cuando el administrador los publique.</p></div>';
+   } else {
+    combinedTournaments.forEach(t => {
+     const row = document.createElement('div');
+     row.className = 'tournament-item';
+     const left = document.createElement('div');
+     const b = document.createElement('b');
+     b.textContent = t.name || t.title || 'Torneo';
+     const sm = document.createElement('small');
+     const extra = t.info_and_results || t.results || '';
+     sm.textContent = `${t.date || t.tournament_date || t.event_date || 'Fecha por anunciar'} · ${t.mode || 'Modalidad oficial'} · ${t.status || 'Activo'}${extra ? ` · ${extra}` : ''}`;
+     left.append(b, sm);
+     row.append(left);
+     if (String(t.status || '').toLowerCase() !== 'finalizado' && t.name) {
+      const btn = document.createElement('a');
+      btn.className = 'button button-primary';
+      btn.href = '#inscripciones';
+      btn.textContent = 'Inscribirme';
+      row.append(btn);
+      const o = document.createElement('option');
+      o.value = t.name;
+      o.dataset.tournamentId = t.id || '';
+      o.textContent = t.name;
+      sel.append(o);
+     }
+     tl.append(row);
+    });
+   }
+   if ($('#registerButton')) $('#registerButton').disabled = !open.length;
+   if ($('#formMessage')) {
+    $('#formMessage').textContent = open.length
+     ? 'Inscripciones abiertas. Completa tus datos para solicitar tu lugar.'
+     : 'Las inscripciones se habilitarán cuando haya un torneo abierto.';
+   }
+  }
 
-  const basePath = (cfg.capturesBasePath || 'clans').replace(/\/+$/, '');
-  const defaultSlides = Array.from({ length: cfg.winCount || 18 }, (_, i) => ({
-    src: `${basePath}/sala${i + 1}.jpeg`,
-    caption: `Sala ganada #${i + 1} · FRACA$QUAD`
-  }));
+  const stList = $('#streamsList');
+  if (stList) {
+   stList.replaceChildren();
+   if (!d.streams?.length) {
+    stList.className = 'empty-state compact';
+    stList.innerHTML = '<b>Próximas transmisiones</b><p>Los enlaces de TikTok LIVE y las grabaciones se mostrarán aquí.</p>';
+   } else {
+    stList.className = 'tournament-list';
+    d.streams.forEach(s => {
+     const item = document.createElement('div');
+     item.className = 'tournament-item';
+     const left = document.createElement('div');
+     const b = document.createElement('b');
+     b.textContent = s.title || 'Transmisión';
+     const sm = document.createElement('small');
+     sm.textContent = `${s.stream_date || ''} ${s.description || ''}`.trim();
+     left.append(b, sm);
+     item.append(left);
+     if (s.stream_url) {
+      const a = document.createElement('a');
+      a.className = 'button button-primary';
+      a.href = s.stream_url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = 'Ver';
+      item.append(a);
+     }
+     stList.append(item);
+    });
+   }
+  }
 
-  let slides = [...defaultSlides];
-  let slideIdx = 0;
+  const achList = $('#achievementsList');
+  if (achList) {
+   achList.replaceChildren();
+   if (!d.achievements?.length) {
+    achList.className = 'empty-state compact';
+    achList.innerHTML = '<b>Historial de logros</b><p>Los resultados oficiales y reconocimientos se publicarán aquí.</p>';
+   } else {
+    achList.className = 'tournament-list';
+    d.achievements.forEach(a => {
+     const item = document.createElement('div');
+     item.className = 'tournament-item';
+     const left = document.createElement('div');
+     const b = document.createElement('b');
+     b.textContent = a.title || 'Logro';
+     const sm = document.createElement('small');
+     sm.textContent = `${a.achievement_date || ''} ${a.description || ''}`.trim();
+     left.append(b, sm);
+     item.append(left);
+     achList.append(item);
+    });
+   }
+  }
+
+  const nl = $('#newsList');
+  if (nl) {
+   nl.replaceChildren();
+   if (!d.news?.length) {
+    nl.className = 'empty-state compact';
+    nl.innerHTML = '<b>Sin noticias por ahora</b><p>Los anuncios oficiales aparecerán en este espacio.</p>';
+   } else {
+    nl.className = 'tournament-list';
+    d.news.forEach(n => {
+     const x = document.createElement('article');
+     x.className = 'news-item';
+     const b = document.createElement('b');
+     b.textContent = n.title || 'Noticia';
+     const p = document.createElement('p');
+     p.textContent = n.body || '';
+     x.append(b, p);
+     nl.append(x);
+    });
+   }
+  }
+ }
+
+ render(getData());
+
+ // GALERÍA 3D ROTATING IMAGE SLIDER (18 CAPTURAS BASE + SUPABASE carousel_slides)
+ const stage = $('#roomSlider3D');
+ const prevBtn = $('#roomPrevBtn');
+ const nextBtn = $('#roomNextBtn');
+ const toggleBtn = $('#roomToggleBtn');
+ const indicator = $('#roomSliderIndicator');
+ const counterEl = $('#roomSliderCounter');
+ const lightbox = $('#roomLightbox');
+ const lightboxImg = $('#roomLightboxImg');
+ const lightboxCaption = $('#roomLightboxCaption');
+ const lightboxClose = $('#roomLightboxClose');
+ const lightboxBackdrop = $('#roomLightboxBackdrop');
+ const lightboxPrev = $('#roomLightboxPrev');
+ const lightboxNext = $('#roomLightboxNext');
+
+ function initRoomSlider() {
+  if (!stage) return;
+  const basePath = (cfg.capturesBasePath ?? 'assets/clans').replace(/\/?$/, p => p ? `${p}/` : '');
+  const list = Array.isArray(cfg.roomCaptures) && cfg.roomCaptures.length
+   ? cfg.roomCaptures
+   : Array.from({ length: 18 }, (_, i) => `sala${i + 1}.jpeg`);
+
+  let items = list.map((file, idx) => {
+   const cleanName = String(file).trim();
+   return { file: cleanName, src: `${basePath}${cleanName}`, label: `Sala ganada #${idx + 1}`, index: idx };
+  });
+
+  let slides = [];
+  let total = items.length;
+  let currentIndex = 0;
   let paused = false;
-  let slideTimer = null;
+  let timer = null;
+
+  function buildSlides() {
+   if (counterEl) counterEl.textContent = `${Math.max(18, items.length)} salas ganadas`;
+   if ($('#statWins')) $('#statWins').textContent = String(Math.max(18, items.length));
+   stage.replaceChildren();
+   slides = items.map(item => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'slider3d-card';
+    card.setAttribute('aria-label', item.label);
+    const img = document.createElement('img');
+    img.src = item.src;
+    img.alt = item.label;
+    const cap = document.createElement('span');
+    cap.className = 'slider3d-cap';
+    cap.textContent = item.label;
+    card.append(img, cap);
+    stage.append(card);
+    return card;
+   });
+   total = slides.length;
+   currentIndex = 0;
+   updateSlider();
+  }
+
+  function updateSlider() {
+   const isMobile = window.innerWidth <= 650;
+   const spreadX = isMobile ? 135 : 235;
+   const depthZ = isMobile ? 110 : 190;
+   const maxAngle = isMobile ? 26 : 34;
+
+   slides.forEach((card, i) => {
+    let offset = i - currentIndex;
+    const half = Math.floor(total / 2);
+    if (offset > half) offset -= total;
+    if (offset < -half) offset += total;
+
+    const abs = Math.abs(offset);
+    const visible = abs <= 3;
+    card.style.display = visible ? 'flex' : 'none';
+    if (!visible) return;
+
+    const isCenter = offset === 0;
+    const x = offset * spreadX;
+    const z = isCenter ? 90 : -abs * depthZ;
+    const rotY = Math.max(-maxAngle, Math.min(maxAngle, -offset * (isMobile ? 14 : 18)));
+    const scale = isCenter ? 1 : Math.max(.66, 1 - abs * .14);
+    const opacity = isCenter ? 1 : Math.max(.28, .85 - abs * .22);
+
+    card.classList.toggle('is-center', isCenter);
+    card.style.zIndex = String(40 - abs * 5);
+    card.style.opacity = String(opacity);
+    card.style.transform = `translate3d(${x}px, 0, ${z}px) rotateY(${rotY}deg) scale(${scale})`;
+
+    card.onclick = () => {
+     if (isCenter) openLightbox(currentIndex);
+     else goTo(i);
+    };
+   });
+
+   if (indicator) indicator.textContent = `${currentIndex + 1} / ${total}`;
+   if (lightbox && !lightbox.classList.contains('hidden')) syncLightbox();
+  }
+
+  function goTo(idx) {
+   if (!total) return;
+   currentIndex = ((idx % total) + total) % total;
+   updateSlider();
+  }
+
+  function startAuto() {
+   stopAuto();
+   if (!paused && total > 1) {
+    timer = setInterval(() => goTo(currentIndex + 1), 3200);
+   }
+  }
+
+  function stopAuto() {
+   if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  function syncLightbox() {
+   const item = items[currentIndex];
+   if (!item || !lightboxImg || !lightboxCaption) return;
+   lightboxImg.src = item.src;
+   lightboxImg.alt = item.label;
+   lightboxCaption.textContent = `${item.label} (${currentIndex + 1} / ${total})`;
+  }
 
   function openLightbox(idx) {
-    if (!slides.length || !lightbox) return;
-    slideIdx = (idx + slides.length) % slides.length;
-    const item = slides[slideIdx];
-    if (lightboxImg) {
-      lightboxImg.src = item.src;
-      lightboxImg.alt = item.caption || 'Sala FRACA$QUAD';
-    }
-    if (lightboxCap) lightboxCap.textContent = `${item.caption || ''} (${slideIdx + 1}/${slides.length})`;
-    lightbox.classList.remove('hidden');
+   currentIndex = ((idx % total) + total) % total;
+   updateSlider();
+   syncLightbox();
+   lightbox?.classList.remove('hidden');
   }
 
   function closeLightbox() {
-    lightbox?.classList.add('hidden');
+   lightbox?.classList.add('hidden');
   }
 
-  $('#lightboxClose')?.addEventListener('click', closeLightbox);
-  $('#lightboxBackdrop')?.addEventListener('click', closeLightbox);
-  $('#lightboxPrev')?.addEventListener('click', () => {
-    stepSlide(-1);
-    openLightbox(slideIdx);
-  });
-  $('#lightboxNext')?.addEventListener('click', () => {
-    stepSlide(1);
-    openLightbox(slideIdx);
+  prevBtn?.addEventListener('click', () => { goTo(currentIndex - 1); startAuto(); });
+  nextBtn?.addEventListener('click', () => { goTo(currentIndex + 1); startAuto(); });
+  toggleBtn?.addEventListener('click', () => {
+   paused = !paused;
+   toggleBtn.setAttribute('aria-pressed', String(paused));
+   toggleBtn.textContent = paused ? '▶ Reanudar' : '❚❚ Pausar';
+   if (paused) stopAuto(); else startAuto();
   });
 
-  function renderCarousel() {
-    if (!stage || !slides.length) return;
-    stage.replaceChildren();
-    const n = slides.length;
-    const isMobile = window.innerWidth <= 650;
+  stage.addEventListener('mouseenter', () => { if (!paused) stopAuto(); });
+  stage.addEventListener('mouseleave', () => { if (!paused) startAuto(); });
 
-    for (let offset = -2; offset <= 2; offset++) {
-      const idx = (slideIdx + offset + n) % n;
-      const item = slides[idx];
-
-      const card = document.createElement('div');
-      card.className = 'slider3d-card' + (offset === 0 ? ' is-center' : '');
-
-      const abs = Math.abs(offset);
-      const xStep = isMobile ? 95 : 175;
-      const translateX = offset * xStep;
-      const translateZ = abs === 0 ? 40 : abs === 1 ? -90 : -210;
-      const rotateY = offset * -16;
-      const scale = abs === 0 ? 1 : abs === 1 ? 0.82 : 0.66;
-      const opacity = abs === 0 ? 1 : abs === 1 ? 0.72 : 0.34;
-      const zIndex = 10 - abs;
-
-      card.style.transform = `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`;
-      card.style.opacity = String(opacity);
-      card.style.zIndex = String(zIndex);
-
-      const img = document.createElement('img');
-      img.src = item.src;
-      img.alt = item.caption || 'Victoria FRACA$QUAD';
-      img.loading = abs <= 1 ? 'eager' : 'lazy';
-      img.decoding = 'async';
-
-      const cap = document.createElement('span');
-      cap.className = 'slider3d-cap';
-      cap.textContent = item.caption || '';
-
-      card.append(img, cap);
-      card.addEventListener('click', () => {
-        if (offset === 0) {
-          openLightbox(idx);
-        } else {
-          slideIdx = idx;
-          renderCarousel();
-        }
-      });
-      stage.append(card);
-    }
-
-    if (counter) counter.textContent = `${slideIdx + 1} / ${n}`;
-    if ($('#winsCountLabel')) {
-      $('#winsCountLabel').textContent = `${Math.max(cfg.winCount || 18, n)} salas ganadas`;
-    }
-    if ($('#statWins')) {
-      $('#statWins').textContent = String(Math.max(cfg.winCount || 18, n));
-    }
-  }
-
-  function stepSlide(delta) {
-    if (!slides.length) return;
-    slideIdx = (slideIdx + delta + slides.length) % slides.length;
-    renderCarousel();
-  }
-
-  function resetSlideTimer() {
-    if (slideTimer) clearInterval(slideTimer);
-    if (!paused && slides.length > 1) {
-      slideTimer = setInterval(() => stepSlide(1), 3600);
-    }
-  }
-
-  $('#prevBtn')?.addEventListener('click', () => {
-    stepSlide(-1);
-    resetSlideTimer();
-  });
-  $('#nextBtn')?.addEventListener('click', () => {
-    stepSlide(1);
-    resetSlideTimer();
-  });
-  pauseBtn?.addEventListener('click', () => {
-    paused = !paused;
-    pauseBtn.textContent = paused ? '▶ Reanudar' : '❚❚ Pausar';
-    resetSlideTimer();
-  });
-  window.addEventListener('resize', renderCarousel);
-
-  renderCarousel();
-  resetSlideTimer();
-
-  async function syncCarouselSlides() {
-    if (!db) return;
-    try {
-      const { data, error } = await db
-        .from('carousel_slides')
-        .select('caption, image_url, sort_order')
-        .order('sort_order', { ascending: true })
-        .order('created_at', { ascending: true });
-      if (!error && Array.isArray(data) && data.length > 0) {
-        slides = data.map(row => ({
-          src: row.image_url,
-          caption: row.caption || 'FRACA$QUAD'
-        }));
-        slideIdx = 0;
-        renderCarousel();
-        resetSlideTimer();
-      }
-    } catch (_) {}
-  }
-
-  // Integrantes
-  async function loadMembers() {
-    const box = $('#membersGrid');
-    if (!box) return;
-    box.replaceChildren();
-
-    let rows = [];
-    if (db) {
-      const { data, error } = await db
-        .from('clan_members')
-        .select('*')
-        .order('sort_order', { ascending: true })
-        .order('created_at', { ascending: true });
-      if (!error && Array.isArray(data)) rows = data;
-    }
-
-    if ($('#statMembers')) $('#statMembers').textContent = String(rows.length);
-
-    if (!rows.length) {
-      const empty = document.createElement('div');
-      empty.className = 'empty-state';
-      empty.style.gridColumn = '1 / -1';
-      empty.innerHTML = '<b>Sin integrantes registrados</b><p>Agrega integrantes desde el panel privado.</p>';
-      box.append(empty);
-      return;
-    }
-
-    for (const m of rows) {
-      const card = document.createElement('article');
-      card.className = 'member-card';
-
-      if (m.photo_url) {
-        const img = document.createElement('img');
-        img.src = m.photo_url;
-        img.alt = m.name || 'Integrante';
-        card.append(img);
-      } else {
-        const ph = document.createElement('div');
-        ph.className = 'avatar-placeholder';
-        ph.textContent = '👤';
-        card.append(ph);
-      }
-
-      const b = document.createElement('b');
-      b.textContent = m.nickname ? `${m.name} (${m.nickname})` : m.name;
-
-      const sm = document.createElement('small');
-      sm.textContent = m.role || 'Integrante';
-
-      card.append(b, sm);
-
-      if (m.bio) {
-        const p = document.createElement('p');
-        p.textContent = m.bio;
-        card.append(p);
-      }
-
-      box.append(card);
-    }
-  }
-
-  // Torneos e inscripciones
-  const regForm = $('#regForm');
-  const regHint = $('#regHint');
-  const regStatus = $('#regStatus');
-  const regSelect = $('#regTournament');
-
-  async function loadTournaments() {
-    const listBox = $('#tournamentsList');
-    if (listBox) listBox.replaceChildren();
-
-    let rows = [];
-    if (db) {
-      const { data, error } = await db
-        .from('tournaments')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (!error && Array.isArray(data)) rows = data;
-    }
-
-    if ($('#statTournaments')) $('#statTournaments').textContent = String(rows.length);
-
-    if (regSelect) {
-      regSelect.replaceChildren();
-      const openRows = rows.filter(t => (t.status || '').toLowerCase() !== 'finalizado');
-      if (openRows.length) {
-        for (const t of openRows) {
-          const opt = document.createElement('option');
-          opt.value = t.name;
-          opt.dataset.tournamentId = t.id;
-          opt.textContent = `${t.name} (${t.status})`;
-          regSelect.append(opt);
-        }
-        if (regHint) regHint.textContent = 'Completa tus datos oficiales para inscribirte.';
-      } else {
-        const opt = document.createElement('option');
-        opt.value = 'Registro general de clan / próximos torneos';
-        opt.textContent = 'Registro general / próximos torneos';
-        regSelect.append(opt);
-        if (regHint) regHint.textContent = 'Envía tu registro general para próximos torneos.';
-      }
-    }
-
-    if (!listBox) return;
-    if (!rows.length) {
-      listBox.innerHTML = '<div class="empty-state"><b>Aún no hay torneos publicados</b><p>Los torneos y resultados aparecerán aquí cuando se publiquen.</p></div>';
-      return;
-    }
-
-    for (const t of rows) {
-      listBox.append(buildEntryCard({
-        title: t.name,
-        imageUrl: t.image_url,
-        metaLeft: t.tournament_date || '',
-        badgeText: t.status || 'Torneo',
-        description: t.description || '',
-        extra: t.info_and_results ? `Información y resultados: ${t.info_and_results}` : ''
-      }));
-    }
-  }
-
-  regForm?.addEventListener('submit', async e => {
-    e.preventDefault();
-    if (!db) {
-      if (regStatus) regStatus.textContent = 'Configura Supabase en config.js para recibir inscripciones.';
-      return;
-    }
-
-    const player = $('#regPlayer')?.value.trim() || '';
-    const ffNick = $('#regFfNick')?.value.trim() || '';
-    const playerId = $('#regPlayerId')?.value.trim() || '';
-    const region = $('#regRegion')?.value.trim() || '';
-    const role = $('#regRole')?.value.trim() || '';
-    const tournament = regSelect?.value.trim() || '';
-    const selectedOption = regSelect?.selectedOptions?.[0];
-    const tournamentId = selectedOption?.dataset?.tournamentId || null;
-    const contact = $('#regContact')?.value.trim() || '';
-    const btn = $('#regSubmit');
-
-    if (!player || !ffNick || !playerId || !region || !role || !tournament) {
-      if (regStatus) regStatus.textContent = 'Completa todos los campos obligatorios.';
-      return;
-    }
-
-    if (btn) btn.disabled = true;
-    if (regStatus) regStatus.textContent = 'Enviando inscripción…';
-
-    try {
-      const { error } = await db.from('registrations').insert({
-        player,
-        ff_nick: ffNick,
-        player_id: playerId,
-        region,
-        role,
-        tournament,
-        tournament_id: tournamentId,
-        contact,
-        status: 'pendiente'
-      });
-
-      if (error) {
-        if (regStatus) regStatus.textContent = 'No se pudo enviar: ' + error.message;
-      } else {
-        regForm.reset();
-        if (regStatus) regStatus.textContent = '¡Inscripción enviada!';
-      }
-    } finally {
-      if (btn) btn.disabled = false;
-    }
+  lightboxPrev?.addEventListener('click', () => goTo(currentIndex - 1));
+  lightboxNext?.addEventListener('click', () => goTo(currentIndex + 1));
+  lightboxClose?.addEventListener('click', closeLightbox);
+  lightboxBackdrop?.addEventListener('click', closeLightbox);
+  document.addEventListener('keydown', e => {
+   if (!lightbox || lightbox.classList.contains('hidden')) return;
+   if (e.key === 'Escape') closeLightbox();
+   if (e.key === 'ArrowLeft') goTo(currentIndex - 1);
+   if (e.key === 'ArrowRight') goTo(currentIndex + 1);
   });
 
-  // Eventos, transmisiones, logros y noticias
-  async function loadEvents() {
-    const box = $('#eventsList');
-    if (!box) return;
-    box.replaceChildren();
+  window.addEventListener('resize', updateSlider);
+  buildSlides();
+  startAuto();
 
-    let rows = [];
-    if (db) {
-      const { data, error } = await db.from('clan_events').select('*').order('created_at', { ascending: false });
-      if (!error && Array.isArray(data)) rows = data;
-    }
-
-    if (!rows.length) {
-      box.innerHTML = '<div class="empty-state"><b>Sin eventos por ahora</b><p>Las actividades del clan aparecerán aquí.</p></div>';
-      return;
-    }
-
-    for (const ev of rows) {
-      box.append(buildEntryCard({
-        title: ev.title,
-        imageUrl: ev.image_url,
-        metaLeft: ev.event_date || '',
-        badgeText: ev.status || 'Evento',
-        description: ev.description || '',
-        extra: ev.results ? `Resultados: ${ev.results}` : ''
-      }));
-    }
+  async function syncDbSlides() {
+   if (!db) return;
+   const { data, error } = await db
+    .from('carousel_slides')
+    .select('caption, image_url, sort_order')
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: true });
+   if (!error && Array.isArray(data) && data.length > 0) {
+    items = data.map((row, idx) => ({
+     file: row.image_url,
+     src: row.image_url,
+     label: row.caption || `Sala ganada #${idx + 1}`,
+     index: idx
+    }));
+    buildSlides();
+    startAuto();
+   }
   }
 
-  async function loadStreams() {
-    const box = $('#streamsList');
-    if (!box) return;
-    box.replaceChildren();
-
-    let rows = [];
-    if (db) {
-      const { data, error } = await db.from('streams').select('*').order('created_at', { ascending: false });
-      if (!error && Array.isArray(data)) rows = data;
-    }
-
-    if (!rows.length) {
-      box.innerHTML = '<div class="empty-state"><b>Sin transmisiones registradas</b><p>Los directos o videos aparecerán aquí.</p></div>';
-      return;
-    }
-
-    for (const s of rows) {
-      const card = buildEntryCard({
-        title: s.title,
-        imageUrl: s.thumbnail_url,
-        metaLeft: s.stream_date || '',
-        badgeText: 'Transmisión',
-        description: s.description || ''
-      });
-      const body = card.querySelector('.info-body');
-      if (s.stream_url) {
-        if (/\.(mp4|webm)(\?.*)?$/i.test(s.stream_url)) {
-          const video = document.createElement('video');
-          video.className = 'stream-video';
-          video.src = s.stream_url;
-          video.controls = true;
-          video.preload = 'metadata';
-          body.append(video);
-        } else {
-          const link = document.createElement('a');
-          link.className = 'stream-btn';
-          link.href = s.stream_url;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          link.textContent = 'Ver transmisión →';
-          body.append(link);
-        }
-      }
-      box.append(card);
-    }
-  }
-
-  async function loadAchievements() {
-    const box = $('#achievementsList');
-    if (!box) return;
-    box.replaceChildren();
-
-    let rows = [];
-    if (db) {
-      const { data, error } = await db.from('achievements').select('*').order('created_at', { ascending: false });
-      if (!error && Array.isArray(data)) rows = data;
-    }
-
-    if (!rows.length) {
-      box.innerHTML = '<div class="empty-state"><b>Sin logros publicados aún</b><p>Los trofeos y logros aparecerán aquí.</p></div>';
-      return;
-    }
-
-    for (const a of rows) {
-      box.append(buildEntryCard({
-        title: a.title,
-        imageUrl: a.image_url,
-        metaLeft: a.achievement_date || '',
-        badgeText: 'Logro',
-        description: a.description || ''
-      }));
-    }
-  }
-
-  async function loadNews() {
-    const box = $('#newsList');
-    if (!box) return;
-    box.replaceChildren();
-
-    let rows = [];
-    if (db) {
-      const { data, error } = await db.from('clan_news').select('*').order('created_at', { ascending: false });
-      if (!error && Array.isArray(data)) rows = data;
-    }
-
-    if (!rows.length) {
-      box.innerHTML = '<div class="empty-state"><b>Sin noticias recientes</b><p>Los comunicados oficiales aparecerán aquí.</p></div>';
-      return;
-    }
-
-    for (const n of rows) {
-      box.append(buildEntryCard({
-        title: n.title,
-        imageUrl: n.image_url,
-        metaLeft: n.published_date || '',
-        badgeText: 'Noticia',
-        description: n.body || ''
-      }));
-    }
-  }
-
-  // Galería
-  const feedBox = $('#galleryFeed');
-  const galleryHint = $('#galleryHint');
-
-  let posts = [];
-  let likes = [];
-  let comments = [];
-
-  function paintFeed() {
-    if (!feedBox) return;
-    feedBox.replaceChildren();
-    const visitor = getStoredVisitor();
-
-    if ($('#statPosts')) $('#statPosts').textContent = String(posts.length);
-
-    if (!posts.length) {
-      feedBox.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><b>Galería vacía por ahora</b><p>Cuando se publiquen fotografías aparecerán aquí.</p></div>';
-      return;
-    }
-
-    for (const post of posts) {
-      const postLikes = likes.filter(l => l.post_id === post.id);
-      const likedByMe = visitor ? postLikes.some(l => l.visitor_id === visitor.visitor_id) : false;
-      const postComments = comments.filter(c => c.post_id === post.id);
-
-      const card = document.createElement('article');
-      card.className = 'photo-card';
-
-      const img = document.createElement('img');
-      img.src = post.image_url;
-      img.alt = post.title || 'Publicación FRACA$QUAD';
-      img.loading = 'lazy';
-
-      const content = document.createElement('div');
-      content.className = 'photo-content';
-
-      const h3 = document.createElement('h3');
-      h3.textContent = post.title || 'Publicación';
-
-      const dateEl = document.createElement('div');
-      dateEl.className = 'photo-date';
-      dateEl.textContent = `Por ${post.author_name || 'FRACA$QUAD Admin'}`;
-
-      const desc = document.createElement('p');
-      desc.textContent = post.description || '';
-
-      const actions = document.createElement('div');
-      actions.className = 'photo-actions';
-
-      const likeBtn = document.createElement('button');
-      likeBtn.type = 'button';
-      likeBtn.className = 'like-button' + (likedByMe ? ' liked' : '');
-      likeBtn.textContent = `${likedByMe ? '♥' : '♡'} ${postLikes.length}`;
-      likeBtn.addEventListener('click', () => toggleLike(post.id));
-
-      const countSpan = document.createElement('span');
-      countSpan.className = 'comment-count';
-      countSpan.textContent = `${postComments.length} comentario${postComments.length === 1 ? '' : 's'}`;
-      actions.append(likeBtn, countSpan);
-
-      const cList = document.createElement('div');
-      cList.className = 'comment-list';
-      for (const c of postComments) {
-        const item = document.createElement('div');
-        item.className = 'comment';
-        item.innerHTML = `<strong>${escapeHtml(c.display_name || 'Visitante')}:</strong> ${escapeHtml(c.body || '')}`;
-        cList.append(item);
-      }
-
-      const cForm = document.createElement('form');
-      cForm.className = 'comment-form';
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.maxLength = 300;
-      input.required = true;
-      input.placeholder = visitor ? `Comentar como ${visitor.display_name}…` : 'Elige tu apodo…';
-      const send = document.createElement('button');
-      send.type = 'submit';
-      send.textContent = 'Enviar';
-      cForm.append(input, send);
-
-      cForm.addEventListener('submit', e => {
-        e.preventDefault();
-        addComment(post.id, input, send);
-      });
-
-      content.append(h3, dateEl, desc, actions, cList, cForm);
-      card.append(img, content);
-      feedBox.append(card);
-    }
-  }
-
-  async function loadGalleryAll() {
-    if (!db) {
-      if (galleryHint) galleryHint.textContent = 'Configura Supabase en config.js para activar la galería.';
-      paintFeed();
-      return;
-    }
-
-    const [pRes, lRes, cRes] = await Promise.all([
-      db.from('gallery_posts').select('*').order('created_at', { ascending: false }),
-      db.from('gallery_likes').select('*'),
-      db.from('gallery_comments').select('*').order('created_at', { ascending: true })
-    ]);
-
-    if (pRes.error) {
-      if (galleryHint) galleryHint.textContent = 'No se pudo cargar la galería: ' + pRes.error.message;
-      return;
-    }
-
-    posts = pRes.data || [];
-    likes = lRes.data || [];
-    comments = cRes.data || [];
-    if (galleryHint) galleryHint.textContent = '';
-    paintFeed();
-  }
-
-  async function toggleLike(postId) {
-    const visitor = ensureVisitorIdentity();
-    if (!visitor || !db) return;
-
-    const existing = likes.find(l => l.post_id === postId && l.visitor_id === visitor.visitor_id);
-    if (existing) {
-      likes = likes.filter(l => l.id !== existing.id);
-      paintFeed();
-      await db.from('gallery_likes').delete().eq('post_id', postId).eq('visitor_id', visitor.visitor_id);
-    } else {
-      likes.push({ id: 'temp-' + Date.now(), post_id: postId, visitor_id: visitor.visitor_id });
-      paintFeed();
-      await db.from('gallery_likes').insert({
-        post_id: postId,
-        visitor_id: visitor.visitor_id
-      });
-    }
-  }
-
-  async function addComment(postId, input, btn) {
-    const visitor = ensureVisitorIdentity();
-    if (!visitor || !db) return;
-
-    const body = (input.value || '').trim();
-    if (!body) return;
-
-    btn.disabled = true;
-    try {
-      const { error } = await db.from('gallery_comments').insert({
-        post_id: postId,
-        visitor_id: visitor.visitor_id,
-        display_name: visitor.display_name,
-        body
-      });
-      if (!error) {
-        input.value = '';
-        await loadGalleryAll();
-      }
-    } finally {
-      btn.disabled = false;
-    }
-  }
-
-  function buildEntryCard({ title, imageUrl, metaLeft, badgeText, description, extra }) {
-    const item = document.createElement('article');
-    item.className = 'info-entry' + (imageUrl ? '' : ' no-media');
-
-    if (imageUrl) {
-      const img = document.createElement('img');
-      img.className = 'info-thumb';
-      img.src = imageUrl;
-      img.alt = title || '';
-      img.loading = 'lazy';
-      item.append(img);
-    }
-
-    const body = document.createElement('div');
-    body.className = 'info-body';
-
-    const h3 = document.createElement('h3');
-    h3.textContent = title || '';
-
-    const meta = document.createElement('div');
-    meta.className = 'info-meta';
-    if (badgeText) {
-      const pill = document.createElement('span');
-      pill.className = 'status-pill';
-      pill.textContent = badgeText;
-      meta.append(pill);
-    }
-    if (metaLeft) {
-      const d = document.createElement('span');
-      d.textContent = metaLeft;
-      meta.append(d);
-    }
-
-    body.append(h3, meta);
-
-    if (description) {
-      const p = document.createElement('p');
-      p.textContent = description;
-      body.append(p);
-    }
-
-    if (extra) {
-      const ex = document.createElement('div');
-      ex.className = 'info-extra';
-      ex.textContent = extra;
-      body.append(ex);
-    }
-
-    item.append(body);
-    return item;
-  }
-
-  function escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
+  syncDbSlides();
   if (db) {
-    Promise.all([
-      syncCarouselSlides(),
-      loadMembers(),
-      loadTournaments(),
-      loadEvents(),
-      loadStreams(),
-      loadAchievements(),
-      loadNews(),
-      loadGalleryAll()
-    ]).catch(() => {});
-
-    db.channel('fracasquad-live-sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'carousel_slides' }, syncCarouselSlides)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'clan_members' }, loadMembers)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments' }, loadTournaments)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'clan_events' }, loadEvents)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'streams' }, loadStreams)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'achievements' }, loadAchievements)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'clan_news' }, loadNews)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'gallery_posts' }, loadGalleryAll)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'gallery_likes' }, loadGalleryAll)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'gallery_comments' }, loadGalleryAll)
-      .subscribe();
-  } else {
-    loadMembers();
-    loadTournaments();
-    loadEvents();
-    loadStreams();
-    loadAchievements();
-    loadNews();
-    paintFeed();
+   db.channel('fracasquad-carousel-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'carousel_slides' }, syncDbSlides)
+    .subscribe();
   }
+ }
+ initRoomSlider();
+
+ async function syncSupabaseSections() {
+  if (!db) return;
+  const current = getData();
+
+  const [mRes, tRes, eRes, sRes, aRes, nRes] = await Promise.all([
+   db.from('clan_members').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+   db.from('tournaments').select('*').order('created_at', { ascending: false }),
+   db.from('clan_events').select('*').order('created_at', { ascending: false }),
+   db.from('streams').select('*').order('created_at', { ascending: false }),
+   db.from('achievements').select('*').order('created_at', { ascending: false }),
+   db.from('clan_news').select('*').order('created_at', { ascending: false })
+  ]);
+
+  if (!mRes.error && Array.isArray(mRes.data)) {
+   current.members = mRes.data.map(m => ({
+    name: m.name,
+    nickname: m.nickname,
+    role: m.role,
+    photo: m.photo_url
+   }));
+   current.stats.members = String(mRes.data.length);
+  }
+  if (!tRes.error && Array.isArray(tRes.data)) {
+   current.tournaments = tRes.data.map(t => ({
+    id: t.id,
+    name: t.name,
+    date: t.tournament_date,
+    mode: t.description,
+    status: t.status,
+    info_and_results: t.info_and_results
+   }));
+   current.stats.wins = String(tRes.data.length);
+  }
+  if (!eRes.error && Array.isArray(eRes.data)) {
+   current.events = eRes.data.map(ev => ({
+    id: ev.id,
+    name: ev.title,
+    date: ev.event_date,
+    mode: ev.description,
+    status: ev.status,
+    results: ev.results
+   }));
+  }
+  if (!sRes.error && Array.isArray(sRes.data)) current.streams = sRes.data;
+  if (!aRes.error && Array.isArray(aRes.data)) current.achievements = aRes.data;
+  if (!nRes.error && Array.isArray(nRes.data)) current.news = nRes.data;
+
+  render(current);
+ }
+
+ syncSupabaseSections();
+ if (db) {
+  db.channel('fracasquad-sections-live')
+   .on('postgres_changes', { event: '*', schema: 'public', table: 'clan_members' }, syncSupabaseSections)
+   .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments' }, syncSupabaseSections)
+   .on('postgres_changes', { event: '*', schema: 'public', table: 'clan_events' }, syncSupabaseSections)
+   .on('postgres_changes', { event: '*', schema: 'public', table: 'streams' }, syncSupabaseSections)
+   .on('postgres_changes', { event: '*', schema: 'public', table: 'achievements' }, syncSupabaseSections)
+   .on('postgres_changes', { event: '*', schema: 'public', table: 'clan_news' }, syncSupabaseSections)
+   .subscribe();
+ }
+
+ $('#registrationForm')?.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = new FormData(e.currentTarget);
+  const selEl = $('#tournamentSelect');
+  const selectedOpt = selEl?.selectedOptions?.[0];
+  const entry = {
+   player: f.get('player'),
+   ff_nick: f.get('ff_nick') || '',
+   player_id: f.get('playerId'),
+   region: f.get('region') || '',
+   role: f.get('role') || '',
+   tournament: f.get('tournament'),
+   tournament_id: selectedOpt?.dataset?.tournamentId || null,
+   contact: f.get('contact') || '',
+   status: 'pendiente'
+  };
+  if (!entry.tournament) return;
+  const msg = $('#formMessage');
+  if (!db) {
+   msg.textContent = 'Las inscripciones estarán disponibles cuando se conecte la base de datos del sitio.';
+   return;
+  }
+  const { error } = await db.from('registrations').insert(entry);
+  if (error) {
+   msg.textContent = 'No se pudo enviar. Verifica los datos e inténtalo de nuevo.';
+   return;
+  }
+  e.currentTarget.reset();
+  msg.textContent = '¡Inscripción recibida!';
+ });
+
+ const feed = $('#photoFeed');
+ function makeComment(c) {
+  const el = document.createElement('div');
+  el.className = 'comment';
+  const name = document.createElement('b');
+  name.textContent = (c.display_name || 'Visitante') + ': ';
+  el.append(name, document.createTextNode(c.body));
+  return el;
+ }
+
+ async function loadFeed() {
+  if (!feed) return;
+  if (!db) {
+   feed.innerHTML = '<div class="empty-state"><b>Aún no hay fotografías publicadas</b><p>Las imágenes aparecerán aquí cuando el administrador las suba.</p></div>';
+   return;
+  }
+  const { data: posts, error } = await db.from('gallery_posts').select('*').order('created_at', { ascending: false });
+  if (error || !posts?.length) {
+   feed.innerHTML = '<div class="empty-state"><b>Aún no hay fotografías publicadas</b><p>Las imágenes que suba el administrador aparecerán aquí.</p></div>';
+   return;
+  }
+  feed.replaceChildren();
+  for (const post of posts) {
+   const [likesRes, commentsRes, myLikeRes] = await Promise.all([
+    db.from('gallery_likes').select('id', { count: 'exact', head: true }).eq('post_id', post.id),
+    db.from('gallery_comments').select('*').eq('post_id', post.id).order('created_at', { ascending: true }).limit(50),
+    db.from('gallery_likes').select('id').eq('post_id', post.id).eq('visitor_id', visitorId).maybeSingle()
+   ]);
+
+   const card = document.createElement('article');
+   card.className = 'photo-card';
+   const img = document.createElement('img');
+   img.src = post.image_url;
+   img.alt = post.title || 'Fotografía del clan';
+   img.loading = 'lazy';
+
+   const content = document.createElement('div');
+   content.className = 'photo-content';
+   const title = document.createElement('h3');
+   title.textContent = post.title || 'FRACA$QUAD';
+   const desc = document.createElement('p');
+   desc.textContent = post.description || '';
+   const date = document.createElement('div');
+   date.className = 'photo-date';
+   date.textContent = new Date(post.created_at).toLocaleDateString('es-SV');
+
+   const actions = document.createElement('div');
+   actions.className = 'photo-actions';
+   const like = document.createElement('button');
+   like.className = 'like-button' + (myLikeRes.data ? ' liked' : '');
+   like.type = 'button';
+   like.textContent = myLikeRes.data ? '♥ Te gusta' : '♡ Me gusta';
+
+   let likesCount = likesRes.count || 0;
+   const count = document.createElement('span');
+   count.className = 'like-count';
+   count.textContent = `${likesCount} likes`;
+
+   const cc = document.createElement('span');
+   cc.className = 'comment-count';
+   cc.textContent = `${commentsRes.data?.length || 0} comentarios`;
+   actions.append(like, count, cc);
+
+   let likedState = !!myLikeRes.data;
+   like.addEventListener('click', async () => {
+    like.disabled = true;
+    if (likedState) {
+     const { error: delErr } = await db.from('gallery_likes').delete().eq('post_id', post.id).eq('visitor_id', visitorId);
+     if (!delErr) {
+      likedState = false;
+      like.classList.remove('liked');
+      like.textContent = '♡ Me gusta';
+      likesCount = Math.max(0, likesCount - 1);
+      count.textContent = `${likesCount} likes`;
+     }
+    } else {
+     const { error: insErr } = await db.from('gallery_likes').insert({ post_id: post.id, visitor_id: visitorId });
+     if (!insErr) {
+      likedState = true;
+      like.classList.add('liked');
+      like.textContent = '♥ Te gusta';
+      likesCount += 1;
+      count.textContent = `${likesCount} likes`;
+     }
+    }
+    like.disabled = false;
+   });
+
+   const comments = document.createElement('div');
+   comments.className = 'comment-list';
+   (commentsRes.data || []).forEach(c => comments.append(makeComment(c)));
+
+   const form = document.createElement('form');
+   form.className = 'comment-form';
+   const nickInput = document.createElement('input');
+   nickInput.maxLength = 24;
+   nickInput.placeholder = 'Tu apodo (opcional)';
+   nickInput.value = visitorNick;
+   nickInput.style.maxWidth = '130px';
+
+   const input = document.createElement('input');
+   input.maxLength = 400;
+   input.required = true;
+   input.placeholder = 'Escribe un comentario…';
+
+   const send = document.createElement('button');
+   send.type = 'submit';
+   send.textContent = 'Enviar';
+   form.append(nickInput, input, send);
+
+   form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    send.disabled = true;
+    const chosenNick = (nickInput.value || '').trim() || 'Visitante';
+    visitorNick = chosenNick;
+    localStorage.setItem(visitorNameKey, chosenNick);
+
+    const { data, error: cErr } = await db
+     .from('gallery_comments')
+     .insert({
+      post_id: post.id,
+      visitor_id: visitorId,
+      display_name: chosenNick,
+      body: input.value.trim()
+     })
+     .select()
+     .single();
+
+    if (!cErr && data) {
+     comments.append(makeComment(data));
+     cc.textContent = `${comments.children.length} comentarios`;
+     input.value = '';
+    } else {
+     alert('No se pudo publicar el comentario. Inténtalo de nuevo.');
+    }
+    send.disabled = false;
+   });
+
+   content.append(title, desc, date, actions, comments, form);
+   card.append(img, content);
+   feed.append(card);
+  }
+ }
+
+ loadFeed();
+ if (db) {
+  db.channel('fracasquad-gallery-live')
+   .on('postgres_changes', { event: '*', schema: 'public', table: 'gallery_posts' }, loadFeed)
+   .on('postgres_changes', { event: '*', schema: 'public', table: 'gallery_likes' }, loadFeed)
+   .on('postgres_changes', { event: '*', schema: 'public', table: 'gallery_comments' }, loadFeed)
+   .subscribe();
+ }
+
+ window.FRACA = { getData, setData, db, configured, render, loadFeed };
 })();
