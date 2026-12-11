@@ -263,4 +263,104 @@
     <!-- 7. TRANSMISIONES -->
     <section class="admin-card tab-panel hidden" id="tab-transmisiones">
       <div class="section-head">
-        <h2>Trans
+        <h2>Transmisiones</h2>
+        <span class="status-pill">YOUTUBE, TIKTOK LIVE O VIDEO SUBIDO</span>
+      </div>
+      <form id="streamForm" class="admin-grid">
+        <input type="hidden" id="streamEditId">
+        <label>Título
+          <input id="streamTitle" maxlength="90" required placeholder="Ej. Directo Final Torneo">
+        </label>
+        <label>Fecha
+          <input id="streamDate" maxlength="50" placeholder="Ej. 15 Dic 2026">
+        </label>
+        <label class="full">Enlace de YouTube / TikTok / plataforma (opcional si subes archivo de video)
+          <input id="streamUrl" type="url" placeholder="https://www.youtube.com/watch?v=...">
+        </label>
+        <label>Subir archivo de video (MP4/WEBM · máx. 45 MB, opcional)
+          <input id="streamVideoFile" type="file" accept="video/mp4,video/webm">
+        </label>
+        <label>Miniatura (JPG/PNG/WEBP, opcional)
+          <input id="streamThumbFile" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <label class="full">Descripción
+          <textarea id="streamDesc" maxlength="500" placeholder="Descripción de la transmisión o clip..."></textarea>
+        </label>
+        <div class="admin-actions full">
+          <button class="button button-primary" id="streamSaveBtn" type="submit">Guardar transmisión</button>
+          <button class="btn-mini hidden" id="streamCancelEdit" type="button">Cancelar edición</button>
+        </div>
+      </form>
+      <p id="streamMsg" class="notice" role="status"></p>
+      <div id="streamsAdminList" class="admin-list"></div>
+    </section>
+
+    <!-- 8. LOGROS -->
+    <section class="admin-card tab-panel hidden" id="tab-logros">
+      <div class="section-head">
+        <h2>Logros del clan</h2>
+        <span class="status-pill">TROFEOS Y RECONOCIMIENTOS</span>
+      </div>
+      <form id="achievementForm" class="admin-grid">
+        <input type="hidden" id="achievementEditId">
+        <label>Título del logro
+          <input id="achievementTitle" maxlength="90" required placeholder="Ej. Campeones Sala Competitiva">
+        </label>
+        <label>Fecha
+          <input id="achievementDate" maxlength="50" placeholder="Ej. Diciembre 2026">
+        </label>
+        <label class="full">Fotografía del logro
+          <input id="achievementImage" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <label class="full">Descripción
+          <textarea id="achievementDesc" maxlength="500" placeholder="Detalles del logro alcanzado..."></textarea>
+        </label>
+        <div class="admin-actions full">
+          <button class="button button-primary" id="achievementSaveBtn" type="submit">Guardar logro</button>
+          <button class="btn-mini hidden" id="achievementCancelEdit" type="button">Cancelar edición</button>
+        </div>
+      </form>
+      <p id="achievementMsg" class="notice" role="status"></p>
+      <div id="achievementsAdminList" class="admin-list"></div>
+    </section>
+
+    <!-- 9. NOTICIAS -->
+    <section class="admin-card tab-panel hidden" id="tab-noticias">
+      <div class="section-head">
+        <h2>Noticias del clan</h2>
+        <span class="status-pill">COMUNICADOS OFICIALES</span>
+      </div>
+      <form id="newsForm" class="admin-grid">
+        <input type="hidden" id="newsEditId">
+        <label>Título de la noticia
+          <input id="newsTitle" maxlength="100" required placeholder="Ej. Apertura de reclutamiento">
+        </label>
+        <label>Fecha de publicación
+          <input id="newsDate" maxlength="50" placeholder="Ej. 11 Dic 2026">
+        </label>
+        <label class="full">Fotografía de la noticia (opcional)
+          <input id="newsImage" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <label class="full">Contenido / Descripción
+          <textarea id="newsBody" maxlength="900" required placeholder="Redacta el comunicado oficial..."></textarea>
+        </label>
+        <div class="admin-actions full">
+          <button class="button button-primary" id="newsSaveBtn" type="submit">Publicar noticia</button>
+          <button class="btn-mini hidden" id="newsCancelEdit" type="button">Cancelar edición</button>
+        </div>
+      </form>
+      <p id="newsMsg" class="notice" role="status"></p>
+      <div id="newsAdminList" class="admin-list"></div>
+    </section>
+
+    <div class="admin-actions">
+      <button class="button" id="logoutBtn" type="button">Cerrar sesión</button>
+    </div>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="admin.js"></script>
+</body>
+</html>
