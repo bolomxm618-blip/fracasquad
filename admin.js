@@ -66,9 +66,10 @@
   }
 
   // =========================================================
-  // 0. BANNER (1920x180) Y ESTADÍSTICAS
+  // 0. BANNER (1920x520) Y ESTADÍSTICAS
   // =========================================================
   let currentBannerStoragePath = '';
+  let currentBannerUrl = '';
 
   function updateBannerPreview(url) {
     const prev = $('#bannerPreviewImg');
@@ -82,10 +83,6 @@
       prev.classList.add('hidden');
     }
   }
-
-  $('#bannerUrlInput')?.addEventListener('input', e => {
-    updateBannerPreview(e.target.value);
-  });
 
   $('#bannerFileInput')?.addEventListener('change', e => {
     const file = e.target.files?.[0];
@@ -128,7 +125,7 @@
       } catch (_) {}
     }
 
-    if ($('#bannerUrlInput')) $('#bannerUrlInput').value = bannerUrl;
+    currentBannerUrl = bannerUrl;
     if ($('#statWinsInput')) $('#statWinsInput').value = stats.wins;
     if ($('#statMatchesInput')) $('#statMatchesInput').value = stats.matches;
     if ($('#statMembersInput')) $('#statMembersInput').value = stats.members;
@@ -137,7 +134,7 @@
   }
 
   $('#clearBannerBtn')?.addEventListener('click', async () => {
-    if ($('#bannerUrlInput')) $('#bannerUrlInput').value = '';
+    currentBannerUrl = '';
     if ($('#bannerFileInput')) $('#bannerFileInput').value = '';
     updateBannerPreview('');
 
@@ -171,7 +168,7 @@
     msg('#bannerStatsMsg', 'Guardando configuración…');
 
     const file = $('#bannerFileInput')?.files?.[0];
-    let bannerUrl = ($('#bannerUrlInput')?.value || '').trim();
+    let bannerUrl = currentBannerUrl;
     let newStoragePath = currentBannerStoragePath;
     let uploaded = null;
 
@@ -193,8 +190,6 @@
         );
         bannerUrl = uploaded.publicUrl;
         newStoragePath = uploaded.path;
-      } else if (file && !db) {
-        bannerUrl = URL.createObjectURL(file);
       }
 
       const raw = JSON.parse(localStorage.getItem(DEMO_KEY) || '{}');
@@ -221,7 +216,7 @@
         currentBannerStoragePath = newStoragePath;
       }
 
-      if ($('#bannerUrlInput')) $('#bannerUrlInput').value = bannerUrl;
+      currentBannerUrl = bannerUrl;
       if ($('#bannerFileInput')) $('#bannerFileInput').value = '';
       updateBannerPreview(bannerUrl);
       msg('#bannerStatsMsg', '¡Banner y estadísticas guardados!');
@@ -331,7 +326,7 @@
   });
 
   // =========================================================
-  // 1. GALERÍA (CREAR, EDITAR, ELIMINAR)
+  // 1. GALERÍA
   // =========================================================
   let postsCache = [];
 
@@ -962,7 +957,7 @@
   });
 
   // =========================================================
-  // 5. INSCRIPCIONES (ACEPTAR / RECHAZAR / ELIMINAR)
+  // 5. INSCRIPCIONES
   // =========================================================
   $('#reloadRegistrationsBtn')?.addEventListener('click', loadRegistrations);
 
@@ -999,15 +994,17 @@
       pill.className = `pill-reg pill-${statusVal}`;
       pill.textContent = statusVal;
 
+      const clanName = reg.player || reg.ff_nick || 'Clan / Team';
+      const whatsappNum = reg.contact || reg.player_id || 'No indicado';
       const st = document.createElement('strong');
-      st.textContent = `${reg.player} · Nick FF: ${reg.ff_nick || 'No indicado'} (ID: ${reg.player_id})`;
+      st.textContent = `Clan / Team: ${clanName} · WhatsApp: ${whatsappNum}`;
 
       const dateStr = reg.created_at
         ? new Date(reg.created_at).toLocaleString('es-SV')
         : '';
 
       const sm = document.createElement('small');
-      sm.textContent = `Torneo: ${reg.tournament} · Región: ${reg.region || '—'} · Rol: ${reg.role || '—'} · Contacto: ${reg.contact || '—'} · Fecha: ${dateStr}`;
+      sm.textContent = `Tipo de torneo: ${reg.tournament || '—'}${dateStr ? ` · Fecha: ${dateStr}` : ''}`;
 
       info.append(pill, st, sm);
 
@@ -1047,7 +1044,7 @@
       delBtn.className = 'btn-mini danger';
       delBtn.textContent = 'Eliminar';
       delBtn.onclick = async () => {
-        if (!confirm(`¿Eliminar la inscripción de ${reg.player}?`)) return;
+        if (!confirm(`¿Eliminar la inscripción de ${clanName}?`)) return;
         delBtn.disabled = true;
         const { error: delErr } = await db.from('registrations').delete().eq('id', reg.id);
         if (delErr) alert(delErr.message);
@@ -1213,7 +1210,7 @@
   });
 
   // =========================================================
-  // 7. TRANSMISIONES (ENLACE O VIDEO EN STORAGE + MINIATURA)
+  // 7. TRANSMISIONES
   // =========================================================
   let streamsCache = [];
 
