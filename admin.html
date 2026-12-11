@@ -21,7 +21,7 @@
     .admin-grid label.full,.admin-actions.full{grid-column:1/-1}
     .admin-card input[type=file]{padding:8px}
     .admin-preview{width:84px;height:62px;object-fit:cover;border-radius:7px;background:#1b1324;flex-shrink:0}
-    .banner-admin-preview{width:100%;max-width:960px;aspect-ratio:1920 / 180;height:auto;max-height:140px;object-fit:cover;border-radius:8px;border:1px solid #4a345c;background:#09090d;display:block;margin-top:8px}
+    .banner-admin-preview{width:100%;max-width:960px;aspect-ratio:1920 / 520;height:auto;max-height:260px;object-fit:cover;border-radius:8px;border:1px solid #4a345c;background:#09090d;display:block;margin-top:8px}
     .admin-row{flex-wrap:wrap;align-items:center}
     .admin-row-info{flex:1;min-width:200px;display:grid;gap:3px}
     .admin-row-info strong{font-size:13px;color:#fff}
@@ -81,22 +81,19 @@
       <button type="button" class="admin-tab" data-tab="tab-noticias">Noticias</button>
     </nav>
 
-    <!-- 0. BANNER 1920x180 Y ESTADÍSTICAS -->
+    <!-- 0. BANNER 1920x520 Y ESTADÍSTICAS -->
     <section class="admin-card tab-panel" id="tab-ajustes">
       <div class="section-head">
-        <h2>Banner (1920 × 180) y estadísticas</h2>
+        <h2>Banner (1920 × 520) y estadísticas</h2>
         <span class="status-pill">CONFIGURACIÓN PRINCIPAL</span>
       </div>
 
       <form id="bannerStatsForm" class="admin-grid">
-        <label class="full">URL del banner (1920 × 180 px, opcional si subes archivo)
-          <input id="bannerUrlInput" type="text" placeholder="Ej. assets/banner-1920x180.png o https://...">
-        </label>
-        <label class="full">Subir imagen de banner (JPG, PNG o WEBP · recomendado 1920 × 180 px)
+        <label class="full">Subir imagen de banner (JPG, PNG o WEBP · recomendado 1920 × 520 px)
           <input id="bannerFileInput" type="file" accept="image/jpeg,image/png,image/webp">
         </label>
         <div class="full">
-          <small class="notice">Vista previa del banner (proporción 1920 × 180):</small>
+          <small class="notice">Vista previa del banner (proporción 1920 × 520):</small>
           <img id="bannerPreviewImg" class="banner-admin-preview hidden" src="" alt="Vista previa del banner">
         </div>
 
@@ -262,7 +259,7 @@
         <h2>Inscripciones</h2>
         <span class="status-pill">SOLICITUDES RECIBIDAS</span>
       </div>
-      <p class="notice">Revisa los datos de cada jugador inscrito, acepta o rechaza solicitudes, o elimina registros.</p>
+      <p class="notice">Revisa el clan o team, el tipo de torneo y el número de WhatsApp de contacto.</p>
       <div class="admin-actions">
         <button type="button" class="btn-mini" id="reloadRegistrationsBtn">Actualizar lista</button>
       </div>
