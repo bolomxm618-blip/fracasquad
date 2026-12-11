@@ -540,14 +540,132 @@
  });
 
  const feed = $('#photoFeed');
- function makeComment(c) {
-  const el = document.createElement('div');
-  el.className = 'comment';
-  const name = document.createElement('b');
-  name.textContent = (c.display_name || 'Visitante') + ': ';
-  el.append(name, document.createTextNode(c.body));
-  return el;
+ const drawer = $('#tiktokCommentsDrawer');
+ const drawerBackdrop = $('#tiktokDrawerBackdrop');
+ const drawerClose = $('#tiktokDrawerClose');
+ const drawerTitle = $('#tiktokDrawerTitle');
+ const drawerList = $('#tiktokDrawerList');
+ const drawerForm = $('#tiktokDrawerForm');
+ const drawerInput = $('#tiktokDrawerInput');
+ const drawerSend = $('#tiktokDrawerSend');
+
+ let activeDrawerPost = null;
+ let activeDrawerCountEl = null;
+ let activeDrawerCount = 0;
+
+ function getCurrentUserName() {
+  const saved = (localStorage.getItem(visitorNameKey) || visitorNick || '').trim();
+  return saved || 'Usuario';
  }
+
+ function makeTikTokComment(c) {
+  const item = document.createElement('div');
+  item.className = 'tiktok-comment-item';
+  const author = document.createElement('div');
+  author.className = 'tiktok-comment-author';
+  author.textContent = c.display_name || getCurrentUserName();
+  const body = document.createElement('div');
+  body.className = 'tiktok-comment-body';
+  body.textContent = c.body || '';
+  item.append(author, body);
+  return item;
+ }
+
+ async function openCommentsDrawer(post, countEl) {
+  if (!drawer || !drawerList) return;
+  activeDrawerPost = post;
+  activeDrawerCountEl = countEl;
+  if (drawerTitle) {
+   drawerTitle.textContent = `Comentarios · ${post.title || 'Publicación'}`;
+  }
+  drawerList.innerHTML = '<div class="empty-state compact"><p>Cargando comentarios...</p></div>';
+  drawer.classList.remove('hidden');
+  setTimeout(() => drawerInput?.focus(), 40);
+
+  if (!db) {
+   drawerList.innerHTML = '<div class="empty-state compact"><p>Sin conexión a la base de datos.</p></div>';
+   activeDrawerCount = 0;
+   return;
+  }
+
+  const { data, error } = await db
+   .from('gallery_comments')
+   .select('*')
+   .eq('post_id', post.id)
+   .order('created_at', { ascending: true })
+   .limit(100);
+
+  drawerList.replaceChildren();
+  if (error || !data?.length) {
+   activeDrawerCount = 0;
+   drawerList.innerHTML = '<div class="empty-state compact"><b>Aún no hay comentarios</b><p>Sé el primero en comentar.</p></div>';
+  } else {
+   activeDrawerCount = data.length;
+   data.forEach(c => drawerList.append(makeTikTokComment(c)));
+   drawerList.scrollTop = drawerList.scrollHeight;
+  }
+  if (activeDrawerCountEl) {
+   activeDrawerCountEl.textContent = `${activeDrawerCount} comentarios`;
+  }
+ }
+
+ function closeCommentsDrawer() {
+  drawer?.classList.add('hidden');
+  activeDrawerPost = null;
+  activeDrawerCountEl = null;
+ }
+
+ drawerClose?.addEventListener('click', closeCommentsDrawer);
+ drawerBackdrop?.addEventListener('click', closeCommentsDrawer);
+ document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && drawer && !drawer.classList.contains('hidden')) {
+   closeCommentsDrawer();
+  }
+ });
+
+ drawerForm?.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  if (!activeDrawerPost || !drawerInput) return;
+  const text = drawerInput.value.trim();
+  if (!text) return;
+
+  if (drawerSend) drawerSend.disabled = true;
+  const authorName = getCurrentUserName();
+
+  if (!db) {
+   alert('No se pudo publicar el comentario.');
+   if (drawerSend) drawerSend.disabled = false;
+   return;
+  }
+
+  const { data, error } = await db
+   .from('gallery_comments')
+   .insert({
+    post_id: activeDrawerPost.id,
+    visitor_id: visitorId,
+    display_name: authorName,
+    body: text
+   })
+   .select()
+   .single();
+
+  if (!error && data) {
+   if (drawerList && !drawerList.querySelector('.tiktok-comment-item')) {
+    drawerList.replaceChildren();
+   }
+   drawerList?.append(makeTikTokComment(data));
+   if (drawerList) drawerList.scrollTop = drawerList.scrollHeight;
+   activeDrawerCount += 1;
+   if (activeDrawerCountEl) {
+    activeDrawerCountEl.textContent = `${activeDrawerCount} comentarios`;
+   }
+   drawerInput.value = '';
+  } else {
+   alert('No se pudo publicar el comentario. Inténtalo de nuevo.');
+  }
+
+  if (drawerSend) drawerSend.disabled = false;
+ });
 
  async function loadFeed() {
   if (!feed) return;
@@ -564,7 +682,7 @@
   for (const post of posts) {
    const [likesRes, commentsRes, myLikeRes] = await Promise.all([
     db.from('gallery_likes').select('id', { count: 'exact', head: true }).eq('post_id', post.id),
-    db.from('gallery_comments').select('*').eq('post_id', post.id).order('created_at', { ascending: true }).limit(50),
+    db.from('gallery_comments').select('id', { count: 'exact', head: true }).eq('post_id', post.id),
     db.from('gallery_likes').select('id').eq('post_id', post.id).eq('visitor_id', visitorId).maybeSingle()
    ]);
 
@@ -597,10 +715,19 @@
    count.className = 'like-count';
    count.textContent = `${likesCount} likes`;
 
+   const commentBtn = document.createElement('button');
+   commentBtn.className = 'comment-toggle-btn';
+   commentBtn.type = 'button';
+   const commentsTotal = commentsRes.count || 0;
+   commentBtn.textContent = `💬 Comentar (${commentsTotal})`;
+
    const cc = document.createElement('span');
    cc.className = 'comment-count';
-   cc.textContent = `${commentsRes.data?.length || 0} comentarios`;
-   actions.append(like, count, cc);
+   cc.textContent = `${commentsTotal} comentarios`;
+
+   commentBtn.addEventListener('click', () => openCommentsDrawer(post, cc));
+
+   actions.append(like, count, commentBtn, cc);
 
    let likedState = !!myLikeRes.data;
    like.addEventListener('click', async () => {
@@ -627,57 +754,7 @@
     like.disabled = false;
    });
 
-   const comments = document.createElement('div');
-   comments.className = 'comment-list';
-   (commentsRes.data || []).forEach(c => comments.append(makeComment(c)));
-
-   const form = document.createElement('form');
-   form.className = 'comment-form';
-   const nickInput = document.createElement('input');
-   nickInput.maxLength = 24;
-   nickInput.placeholder = 'Tu apodo (opcional)';
-   nickInput.value = visitorNick;
-   nickInput.style.maxWidth = '130px';
-
-   const input = document.createElement('input');
-   input.maxLength = 400;
-   input.required = true;
-   input.placeholder = 'Escribe un comentario…';
-
-   const send = document.createElement('button');
-   send.type = 'submit';
-   send.textContent = 'Enviar';
-   form.append(nickInput, input, send);
-
-   form.addEventListener('submit', async ev => {
-    ev.preventDefault();
-    send.disabled = true;
-    const chosenNick = (nickInput.value || '').trim() || 'Visitante';
-    visitorNick = chosenNick;
-    localStorage.setItem(visitorNameKey, chosenNick);
-
-    const { data, error: cErr } = await db
-     .from('gallery_comments')
-     .insert({
-      post_id: post.id,
-      visitor_id: visitorId,
-      display_name: chosenNick,
-      body: input.value.trim()
-     })
-     .select()
-     .single();
-
-    if (!cErr && data) {
-     comments.append(makeComment(data));
-     cc.textContent = `${comments.children.length} comentarios`;
-     input.value = '';
-    } else {
-     alert('No se pudo publicar el comentario. Inténtalo de nuevo.');
-    }
-    send.disabled = false;
-   });
-
-   content.append(title, desc, date, actions, comments, form);
+   content.append(title, desc, date, actions);
    card.append(img, content);
    feed.append(card);
   }
