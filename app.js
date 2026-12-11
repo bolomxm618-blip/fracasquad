@@ -49,7 +49,6 @@
  });
 })();
 
-
  function formatCreationTime(dateStr) {
   if (!dateStr) return '1 año y 6 meses';
   const start = new Date(dateStr + 'T00:00:00');
@@ -67,7 +66,13 @@
  }
 
  const defaults = {
-  stats: { wins: '—', matches: '18', members: '5', creationTime: formatCreationTime(cfg.foundedDate || '2025-06-10') },
+  bannerUrl: '',
+  stats: {
+   wins: '0',
+   matches: '18',
+   members: '3',
+   creationTime: formatCreationTime(cfg.foundedDate || '2025-06-10')
+  },
   members: [],
   tournaments: [],
   events: [],
@@ -80,10 +85,15 @@
   try {
    const raw = JSON.parse(localStorage.getItem(demoKey) || '{}');
    const mergedStats = { ...defaults.stats, ...(raw.stats || {}) };
-   if (!mergedStats.matches || mergedStats.matches === '—') mergedStats.matches = '18';
-   if (!mergedStats.members || mergedStats.members === '—') mergedStats.members = '5';
-   mergedStats.creationTime = formatCreationTime(cfg.foundedDate || '2025-06-10');
-   return { ...defaults, ...raw, stats: mergedStats };
+   if (!mergedStats.creationTime) {
+    mergedStats.creationTime = formatCreationTime(cfg.foundedDate || '2025-06-10');
+   }
+   return {
+    ...defaults,
+    ...raw,
+    bannerUrl: raw.bannerUrl || '',
+    stats: mergedStats
+   };
   } catch {
    return { ...defaults, stats: { ...defaults.stats } };
   }
@@ -109,10 +119,28 @@
   if (u) { a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
  });
 
+ function applyBanner(url) {
+  const wrap = $('#clanBannerWrap');
+  const img = $('#clanBannerImg');
+  if (!wrap || !img) return;
+  const clean = (url || '').trim();
+  if (clean) {
+   img.src = clean;
+   wrap.classList.remove('hidden');
+  } else {
+   img.removeAttribute('src');
+   wrap.classList.add('hidden');
+  }
+ }
+
  function render(d) {
+  applyBanner(d.bannerUrl);
+
   Object.entries(d.stats || {}).forEach(([k, v]) => {
    const el = document.querySelector(`[data-stat="${k}"]`);
-   if (el) el.textContent = v || '—';
+   if (el && v !== undefined && v !== null && String(v).trim() !== '') {
+    el.textContent = String(v);
+   }
   });
 
   const mg = $('#membersGrid');
@@ -294,7 +322,6 @@
 
   function buildSlides() {
    if (counterEl) counterEl.textContent = `${Math.max(18, items.length)} salas ganadas`;
-   if ($('#statWins')) $('#statWins').textContent = String(Math.max(18, items.length));
    stage.replaceChildren();
    slides = items.map(item => {
     const card = document.createElement('button');
@@ -450,13 +477,14 @@
   if (!db) return;
   const current = getData();
 
-  const [mRes, tRes, eRes, sRes, aRes, nRes] = await Promise.all([
+  const [mRes, tRes, eRes, sRes, aRes, nRes, cfgRes] = await Promise.all([
    db.from('clan_members').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
    db.from('tournaments').select('*').order('created_at', { ascending: false }),
    db.from('clan_events').select('*').order('created_at', { ascending: false }),
    db.from('streams').select('*').order('created_at', { ascending: false }),
    db.from('achievements').select('*').order('created_at', { ascending: false }),
-   db.from('clan_news').select('*').order('created_at', { ascending: false })
+   db.from('clan_news').select('*').order('created_at', { ascending: false }),
+   db.from('clan_settings').select('*').eq('id', 'main').maybeSingle()
   ]);
 
   if (!mRes.error && Array.isArray(mRes.data)) {
@@ -466,7 +494,6 @@
     role: m.role,
     photo: m.photo_url
    }));
-   current.stats.members = String(mRes.data.length);
   }
   if (!tRes.error && Array.isArray(tRes.data)) {
    current.tournaments = tRes.data.map(t => ({
@@ -477,7 +504,6 @@
     status: t.status,
     info_and_results: t.info_and_results
    }));
-   current.stats.wins = String(tRes.data.length);
   }
   if (!eRes.error && Array.isArray(eRes.data)) {
    current.events = eRes.data.map(ev => ({
@@ -493,6 +519,15 @@
   if (!aRes.error && Array.isArray(aRes.data)) current.achievements = aRes.data;
   if (!nRes.error && Array.isArray(nRes.data)) current.news = nRes.data;
 
+  if (!cfgRes.error && cfgRes.data) {
+   if (cfgRes.data.banner_url !== undefined) current.bannerUrl = cfgRes.data.banner_url || '';
+   if (cfgRes.data.wins !== undefined && cfgRes.data.wins !== null) current.stats.wins = cfgRes.data.wins;
+   if (cfgRes.data.matches !== undefined && cfgRes.data.matches !== null) current.stats.matches = cfgRes.data.matches;
+   if (cfgRes.data.members !== undefined && cfgRes.data.members !== null) current.stats.members = cfgRes.data.members;
+   if (cfgRes.data.creation_time) current.stats.creationTime = cfgRes.data.creation_time;
+  }
+
+  setData(current);
   render(current);
  }
 
@@ -505,6 +540,7 @@
    .on('postgres_changes', { event: '*', schema: 'public', table: 'streams' }, syncSupabaseSections)
    .on('postgres_changes', { event: '*', schema: 'public', table: 'achievements' }, syncSupabaseSections)
    .on('postgres_changes', { event: '*', schema: 'public', table: 'clan_news' }, syncSupabaseSections)
+   .on('postgres_changes', { event: '*', schema: 'public', table: 'clan_settings' }, syncSupabaseSections)
    .subscribe();
  }
 
@@ -875,5 +911,5 @@
    .subscribe();
  }
 
- window.FRACA = { getData, setData, db, configured, render, loadFeed };
+ window.FRACA = { getData, setData, db, configured, render, loadFeed, syncSupabaseSections };
 })();
