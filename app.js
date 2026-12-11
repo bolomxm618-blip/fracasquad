@@ -312,24 +312,24 @@
 
       if (m.photo_url) {
         const img = document.createElement('img');
+        img.className = 'member-photo-box';
         img.src = m.photo_url;
         img.alt = m.name || 'Integrante';
-        img.style.cssText = 'width:100%;height:140px;object-fit:cover;border-radius:8px;margin-bottom:8px;';
         card.append(img);
       }
 
       const title = document.createElement('div');
-      title.innerHTML = `<strong>${escapeHtml(m.name)}</strong>${m.nickname ? ` <span style="color:#c89eff;font-size:12px;">(${escapeHtml(m.nickname)})</span>` : ''}`;
+      title.innerHTML = `<strong>${escapeHtml(m.name)}</strong>${m.nickname ? ` <span class="member-nick">(${escapeHtml(m.nickname)})</span>` : ''}`;
 
       const role = document.createElement('div');
-      role.style.cssText = 'font-size:12px;color:#b8adc9;margin-top:3px;';
+      role.className = 'member-role';
       role.textContent = m.role || 'Integrante';
 
       card.append(title, role);
 
       if (m.bio) {
         const bio = document.createElement('p');
-        bio.style.cssText = 'font-size:12px;color:#cfc7dc;margin:6px 0 0;line-height:1.45;';
+        bio.className = 'member-bio';
         bio.textContent = m.bio;
         card.append(bio);
       }
