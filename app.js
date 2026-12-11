@@ -124,13 +124,20 @@
   const img = $('#clanBannerImg');
   if (!wrap || !img) return;
   const clean = (url || '').trim();
-  if (clean) {
-   img.src = clean;
-   wrap.classList.remove('hidden');
-  } else {
+  if (!clean || clean.startsWith('blob:')) {
    img.removeAttribute('src');
    wrap.classList.add('hidden');
+   return;
   }
+  img.onerror = () => {
+   img.removeAttribute('src');
+   wrap.classList.add('hidden');
+  };
+  img.onload = () => {
+   wrap.classList.remove('hidden');
+  };
+  img.src = clean;
+  wrap.classList.remove('hidden');
  }
 
  function render(d) {
@@ -169,8 +176,28 @@
   const combinedTournaments = [...(d.tournaments || []), ...(d.events || [])];
   if (tl && sel) {
    tl.replaceChildren();
-   sel.innerHTML = '<option value="">Selecciona un torneo</option>';
+   const defaultTypes = ['4v4 Competitivo', 'Sala General / Scrim', 'Dúo / Squad Especial'];
    const open = (d.tournaments || []).filter(t => String(t.status || '').toLowerCase() !== 'finalizado');
+
+   sel.innerHTML = '<option value="">Selecciona el tipo de torneo</option>';
+   if (open.length) {
+    open.forEach(t => {
+     if (!t.name) return;
+     const o = document.createElement('option');
+     o.value = t.name;
+     o.dataset.tournamentId = t.id || '';
+     o.textContent = t.name;
+     sel.append(o);
+    });
+   } else {
+    defaultTypes.forEach(tp => {
+     const o = document.createElement('option');
+     o.value = tp;
+     o.textContent = tp;
+     sel.append(o);
+    });
+   }
+
    if (!combinedTournaments.length) {
     tl.innerHTML = '<div class="empty-state"><b>Aún no hay torneos publicados</b><p>Los eventos oficiales aparecerán aquí cuando el administrador los publique.</p></div>';
    } else {
@@ -191,20 +218,15 @@
       btn.href = '#inscripciones';
       btn.textContent = 'Inscribirme';
       row.append(btn);
-      const o = document.createElement('option');
-      o.value = t.name;
-      o.dataset.tournamentId = t.id || '';
-      o.textContent = t.name;
-      sel.append(o);
      }
      tl.append(row);
     });
    }
-   if ($('#registerButton')) $('#registerButton').disabled = !open.length;
+   if ($('#registerButton')) $('#registerButton').disabled = false;
    if ($('#formMessage')) {
     $('#formMessage').textContent = open.length
-     ? 'Inscripciones abiertas. Completa tus datos para solicitar tu lugar.'
-     : 'Las inscripciones se habilitarán cuando haya un torneo abierto.';
+     ? 'Torneos abiertos disponibles. Completa tu clan o team y tu WhatsApp.'
+     : 'Completa el nombre de tu clan o team, el tipo de torneo y tu número de WhatsApp.';
    }
   }
 
@@ -287,7 +309,7 @@
 
  render(getData());
 
- // GALERÍA 3D ROTATING IMAGE SLIDER (18 CAPTURAS BASE + SUPABASE carousel_slides)
+ // GALERÍA 3D ROTATING IMAGE SLIDER
  const stage = $('#roomSlider3D');
  const prevBtn = $('#roomPrevBtn');
  const nextBtn = $('#roomNextBtn');
@@ -549,18 +571,24 @@
   const f = new FormData(e.currentTarget);
   const selEl = $('#tournamentSelect');
   const selectedOpt = selEl?.selectedOptions?.[0];
+  const clanOrTeam = String(f.get('clan_or_team') || '').trim();
+  const tournamentType = String(f.get('tournament') || '').trim();
+  const whatsapp = String(f.get('whatsapp') || '').trim();
+
+  if (!clanOrTeam || !tournamentType || !whatsapp) return;
+
   const entry = {
-   player: f.get('player'),
-   ff_nick: f.get('ff_nick') || '',
-   player_id: f.get('playerId'),
-   region: f.get('region') || '',
-   role: f.get('role') || '',
-   tournament: f.get('tournament'),
+   player: clanOrTeam,
+   ff_nick: clanOrTeam,
+   player_id: whatsapp,
+   region: 'WhatsApp',
+   role: 'Clan / Team',
+   tournament: tournamentType,
    tournament_id: selectedOpt?.dataset?.tournamentId || null,
-   contact: f.get('contact') || '',
+   contact: whatsapp,
    status: 'pendiente'
   };
-  if (!entry.tournament) return;
+
   const msg = $('#formMessage');
   if (!db) {
    msg.textContent = 'Las inscripciones estarán disponibles cuando se conecte la base de datos del sitio.';
@@ -572,7 +600,7 @@
    return;
   }
   e.currentTarget.reset();
-  msg.textContent = '¡Inscripción recibida!';
+  msg.textContent = '¡Inscripción enviada!';
  });
 
  const feed = $('#photoFeed');
