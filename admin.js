@@ -18,6 +18,7 @@
 
   const GALLERY_BUCKET = cfg.galleryBucket || 'gallery';
   const MEDIA_BUCKET = cfg.mediaBucket || 'clan_media';
+  const DEMO_KEY = 'fracasquad_demo_content_v1';
 
   const msg = (id, text) => {
     const el = $(id);
@@ -63,6 +64,174 @@
     const { error } = await db.storage.from(bucket).remove(valid);
     if (error) console.warn('Aviso al limpiar Storage:', error.message);
   }
+
+  // =========================================================
+  // 0. BANNER (1920x180) Y ESTADÍSTICAS
+  // =========================================================
+  let currentBannerStoragePath = '';
+
+  function updateBannerPreview(url) {
+    const prev = $('#bannerPreviewImg');
+    if (!prev) return;
+    const clean = (url || '').trim();
+    if (clean) {
+      prev.src = clean;
+      prev.classList.remove('hidden');
+    } else {
+      prev.removeAttribute('src');
+      prev.classList.add('hidden');
+    }
+  }
+
+  $('#bannerUrlInput')?.addEventListener('input', e => {
+    updateBannerPreview(e.target.value);
+  });
+
+  $('#bannerFileInput')?.addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (file) {
+      updateBannerPreview(URL.createObjectURL(file));
+    }
+  });
+
+  async function loadBannerAndStats() {
+    let localData = {};
+    try {
+      localData = JSON.parse(localStorage.getItem(DEMO_KEY) || '{}');
+    } catch (_) {}
+
+    let bannerUrl = localData.bannerUrl || '';
+    let stats = {
+      wins: localData.stats?.wins ?? '0',
+      matches: localData.stats?.matches ?? '18',
+      members: localData.stats?.members ?? '3',
+      creationTime: localData.stats?.creationTime ?? '1 año y 6 meses'
+    };
+
+    if (db) {
+      try {
+        const { data, error } = await db
+          .from('clan_settings')
+          .select('*')
+          .eq('id', 'main')
+          .maybeSingle();
+        if (!error && data) {
+          bannerUrl = data.banner_url ?? bannerUrl;
+          currentBannerStoragePath = data.banner_storage_path || '';
+          stats = {
+            wins: data.wins ?? stats.wins,
+            matches: data.matches ?? stats.matches,
+            members: data.members ?? stats.members,
+            creationTime: data.creation_time ?? stats.creationTime
+          };
+        }
+      } catch (_) {}
+    }
+
+    if ($('#bannerUrlInput')) $('#bannerUrlInput').value = bannerUrl;
+    if ($('#statWinsInput')) $('#statWinsInput').value = stats.wins;
+    if ($('#statMatchesInput')) $('#statMatchesInput').value = stats.matches;
+    if ($('#statMembersInput')) $('#statMembersInput').value = stats.members;
+    if ($('#statCreationInput')) $('#statCreationInput').value = stats.creationTime;
+    updateBannerPreview(bannerUrl);
+  }
+
+  $('#clearBannerBtn')?.addEventListener('click', async () => {
+    if ($('#bannerUrlInput')) $('#bannerUrlInput').value = '';
+    if ($('#bannerFileInput')) $('#bannerFileInput').value = '';
+    updateBannerPreview('');
+
+    try {
+      const raw = JSON.parse(localStorage.getItem(DEMO_KEY) || '{}');
+      raw.bannerUrl = '';
+      localStorage.setItem(DEMO_KEY, JSON.stringify(raw));
+    } catch (_) {}
+
+    if (db) {
+      try {
+        if (currentBannerStoragePath) {
+          await removeStoragePaths(MEDIA_BUCKET, [currentBannerStoragePath]);
+          currentBannerStoragePath = '';
+        }
+        await db.from('clan_settings').upsert({
+          id: 'main',
+          banner_url: '',
+          banner_storage_path: '',
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+      } catch (_) {}
+    }
+    msg('#bannerStatsMsg', 'Banner quitado.');
+  });
+
+  $('#bannerStatsForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = $('#saveBannerStatsBtn');
+    if (btn) btn.disabled = true;
+    msg('#bannerStatsMsg', 'Guardando configuración…');
+
+    const file = $('#bannerFileInput')?.files?.[0];
+    let bannerUrl = ($('#bannerUrlInput')?.value || '').trim();
+    let newStoragePath = currentBannerStoragePath;
+    let uploaded = null;
+
+    const newStats = {
+      wins: ($('#statWinsInput')?.value ?? '').trim() || '0',
+      matches: ($('#statMatchesInput')?.value ?? '').trim() || '0',
+      members: ($('#statMembersInput')?.value ?? '').trim() || '0',
+      creationTime: ($('#statCreationInput')?.value ?? '').trim() || '1 año y 6 meses'
+    };
+
+    try {
+      if (file && db) {
+        uploaded = await uploadFile(
+          MEDIA_BUCKET,
+          'banner',
+          file,
+          ['image/jpeg', 'image/png', 'image/webp'],
+          8
+        );
+        bannerUrl = uploaded.publicUrl;
+        newStoragePath = uploaded.path;
+      } else if (file && !db) {
+        bannerUrl = URL.createObjectURL(file);
+      }
+
+      const raw = JSON.parse(localStorage.getItem(DEMO_KEY) || '{}');
+      raw.bannerUrl = bannerUrl;
+      raw.stats = { ...(raw.stats || {}), ...newStats };
+      localStorage.setItem(DEMO_KEY, JSON.stringify(raw));
+
+      if (db) {
+        const { error } = await db.from('clan_settings').upsert({
+          id: 'main',
+          banner_url: bannerUrl,
+          banner_storage_path: newStoragePath,
+          wins: newStats.wins,
+          matches: newStats.matches,
+          members: newStats.members,
+          creation_time: newStats.creationTime,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+        if (error) throw new Error(error.message);
+
+        if (uploaded && currentBannerStoragePath && currentBannerStoragePath !== uploaded.path) {
+          await removeStoragePaths(MEDIA_BUCKET, [currentBannerStoragePath]);
+        }
+        currentBannerStoragePath = newStoragePath;
+      }
+
+      if ($('#bannerUrlInput')) $('#bannerUrlInput').value = bannerUrl;
+      if ($('#bannerFileInput')) $('#bannerFileInput').value = '';
+      updateBannerPreview(bannerUrl);
+      msg('#bannerStatsMsg', '¡Banner y estadísticas guardados!');
+    } catch (err) {
+      if (uploaded?.path) await removeStoragePaths(MEDIA_BUCKET, [uploaded.path]);
+      msg('#bannerStatsMsg', 'Guardado local listo. Aviso nube: ' + err.message);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
 
   // =========================================================
   // AUTENTICACIÓN ADMINISTRATIVA
@@ -131,6 +300,7 @@
       $('#dashboard')?.classList.remove('hidden');
 
       await Promise.all([
+        loadBannerAndStats(),
         loadPosts(),
         loadSlides(),
         loadMembers(),
