@@ -540,51 +540,88 @@
  });
 
  const feed = $('#photoFeed');
- const drawer = $('#tiktokCommentsDrawer');
- const drawerBackdrop = $('#tiktokDrawerBackdrop');
- const drawerClose = $('#tiktokDrawerClose');
- const drawerTitle = $('#tiktokDrawerTitle');
- const drawerList = $('#tiktokDrawerList');
- const drawerForm = $('#tiktokDrawerForm');
- const drawerInput = $('#tiktokDrawerInput');
- const drawerSend = $('#tiktokDrawerSend');
+ const igModal = $('#igPostModal');
+ const igBackdrop = $('#igModalBackdrop');
+ const igClose = $('#igModalClose');
+ const igImg = $('#igModalImg');
+ const igAuthor = $('#igModalAuthor');
+ const igDate = $('#igModalDate');
+ const igCaptionBox = $('#igModalCaptionBox');
+ const igRepliesList = $('#igModalRepliesList');
+ const igLikeBtn = $('#igModalLikeBtn');
+ const igLikesText = $('#igModalLikesText');
+ const igCommentsText = $('#igModalCommentsText');
+ const igForm = $('#igModalForm');
+ const igInput = $('#igModalInput');
+ const igSend = $('#igModalSend');
 
- let activeDrawerPost = null;
- let activeDrawerCountEl = null;
- let activeDrawerCount = 0;
+ let activeModalState = null;
 
- function getCurrentUserName() {
+ function getSavedNick() {
   const saved = (localStorage.getItem(visitorNameKey) || visitorNick || '').trim();
   return saved || 'Usuario';
  }
 
- function makeTikTokComment(c) {
-  const item = document.createElement('div');
-  item.className = 'tiktok-comment-item';
-  const author = document.createElement('div');
-  author.className = 'tiktok-comment-author';
-  author.textContent = c.display_name || getCurrentUserName();
-  const body = document.createElement('div');
-  body.className = 'tiktok-comment-body';
-  body.textContent = c.body || '';
-  item.append(author, body);
-  return item;
+ function createCommentRow(c) {
+  const row = document.createElement('div');
+  row.className = 'ig-comment-row';
+  const userEl = document.createElement('div');
+  userEl.className = 'ig-comment-user';
+  userEl.textContent = c.display_name || getSavedNick();
+  const bodyEl = document.createElement('div');
+  bodyEl.className = 'ig-comment-text';
+  bodyEl.textContent = c.body || '';
+  row.append(userEl, bodyEl);
+  return row;
  }
 
- async function openCommentsDrawer(post, countEl) {
-  if (!drawer || !drawerList) return;
-  activeDrawerPost = post;
-  activeDrawerCountEl = countEl;
-  if (drawerTitle) {
-   drawerTitle.textContent = `Comentarios · ${post.title || 'Publicación'}`;
+ function syncModalCounters() {
+  if (!activeModalState) return;
+  if (igLikeBtn) {
+   igLikeBtn.classList.toggle('liked', !!activeModalState.liked);
   }
-  drawerList.innerHTML = '<div class="empty-state compact"><p>Cargando comentarios...</p></div>';
-  drawer.classList.remove('hidden');
-  setTimeout(() => drawerInput?.focus(), 40);
+  if (igLikesText) {
+   igLikesText.textContent = `${activeModalState.likesCount} likes`;
+  }
+  if (igCommentsText) {
+   igCommentsText.textContent = `${activeModalState.commentsCount} comentarios`;
+  }
+ }
+
+ async function openPostModal(state) {
+  if (!igModal || !state?.post) return;
+  activeModalState = state;
+  const post = state.post;
+
+  if (igImg) {
+   igImg.src = post.image_url;
+   igImg.alt = post.title || 'Publicación de FRACA$QUAD';
+  }
+  if (igAuthor) igAuthor.textContent = post.author_name || 'FRACA$QUAD';
+  if (igDate) igDate.textContent = post.created_at ? new Date(post.created_at).toLocaleDateString('es-SV') : '';
+
+  if (igCaptionBox) {
+   igCaptionBox.replaceChildren();
+   const b = document.createElement('strong');
+   b.textContent = post.title || 'FRACA$QUAD';
+   const txt = document.createElement('span');
+   txt.textContent = post.description ? ` — ${post.description}` : '';
+   igCaptionBox.append(b, txt);
+  }
+
+  syncModalCounters();
+
+  if (igRepliesList) {
+   igRepliesList.innerHTML = '<div class="empty-state compact"><p>Cargando comentarios...</p></div>';
+  }
+
+  igModal.classList.remove('hidden');
+  setTimeout(() => igInput?.focus(), 40);
 
   if (!db) {
-   drawerList.innerHTML = '<div class="empty-state compact"><p>Sin conexión a la base de datos.</p></div>';
-   activeDrawerCount = 0;
+   if (igRepliesList) {
+    igRepliesList.innerHTML = '<div class="empty-state compact"><p>Conecta la base de datos para ver comentarios.</p></div>';
+   }
    return;
   }
 
@@ -593,78 +630,84 @@
    .select('*')
    .eq('post_id', post.id)
    .order('created_at', { ascending: true })
-   .limit(100);
+   .limit(200);
 
-  drawerList.replaceChildren();
+  if (!igRepliesList) return;
+  igRepliesList.replaceChildren();
   if (error || !data?.length) {
-   activeDrawerCount = 0;
-   drawerList.innerHTML = '<div class="empty-state compact"><b>Aún no hay comentarios</b><p>Sé el primero en comentar.</p></div>';
+   state.commentsCount = 0;
+   igRepliesList.innerHTML = '<div class="empty-state compact"><b>Sin comentarios aún</b><p>Sé el primero en comentar esta publicación.</p></div>';
   } else {
-   activeDrawerCount = data.length;
-   data.forEach(c => drawerList.append(makeTikTokComment(c)));
-   drawerList.scrollTop = drawerList.scrollHeight;
+   state.commentsCount = data.length;
+   data.forEach(c => igRepliesList.append(createCommentRow(c)));
+   igRepliesList.scrollTop = igRepliesList.scrollHeight;
   }
-  if (activeDrawerCountEl) {
-   activeDrawerCountEl.textContent = `${activeDrawerCount} comentarios`;
+
+  if (state.cardCommentCounter) {
+   state.cardCommentCounter.textContent = `${state.commentsCount} comentarios`;
   }
+  syncModalCounters();
  }
 
- function closeCommentsDrawer() {
-  drawer?.classList.add('hidden');
-  activeDrawerPost = null;
-  activeDrawerCountEl = null;
+ function closePostModal() {
+  igModal?.classList.add('hidden');
+  activeModalState = null;
  }
 
- drawerClose?.addEventListener('click', closeCommentsDrawer);
- drawerBackdrop?.addEventListener('click', closeCommentsDrawer);
+ igClose?.addEventListener('click', closePostModal);
+ igBackdrop?.addEventListener('click', closePostModal);
  document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && drawer && !drawer.classList.contains('hidden')) {
-   closeCommentsDrawer();
+  if (e.key === 'Escape' && igModal && !igModal.classList.contains('hidden')) {
+   closePostModal();
   }
  });
 
- drawerForm?.addEventListener('submit', async ev => {
+ igLikeBtn?.addEventListener('click', async () => {
+  if (!activeModalState || !db) return;
+  igLikeBtn.disabled = true;
+  await activeModalState.toggleLike();
+  syncModalCounters();
+  igLikeBtn.disabled = false;
+ });
+
+ igForm?.addEventListener('submit', async ev => {
   ev.preventDefault();
-  if (!activeDrawerPost || !drawerInput) return;
-  const text = drawerInput.value.trim();
-  if (!text) return;
+  if (!activeModalState || !igInput || !db) return;
+  const bodyText = igInput.value.trim();
+  if (!bodyText) return;
 
-  if (drawerSend) drawerSend.disabled = true;
-  const authorName = getCurrentUserName();
-
-  if (!db) {
-   alert('No se pudo publicar el comentario.');
-   if (drawerSend) drawerSend.disabled = false;
-   return;
-  }
+  if (igSend) igSend.disabled = true;
+  const authorNick = getSavedNick();
 
   const { data, error } = await db
    .from('gallery_comments')
    .insert({
-    post_id: activeDrawerPost.id,
+    post_id: activeModalState.post.id,
     visitor_id: visitorId,
-    display_name: authorName,
-    body: text
+    display_name: authorNick,
+    body: bodyText
    })
    .select()
    .single();
 
   if (!error && data) {
-   if (drawerList && !drawerList.querySelector('.tiktok-comment-item')) {
-    drawerList.replaceChildren();
+   if (igRepliesList && !igRepliesList.querySelector('.ig-comment-row')) {
+    igRepliesList.replaceChildren();
    }
-   drawerList?.append(makeTikTokComment(data));
-   if (drawerList) drawerList.scrollTop = drawerList.scrollHeight;
-   activeDrawerCount += 1;
-   if (activeDrawerCountEl) {
-    activeDrawerCountEl.textContent = `${activeDrawerCount} comentarios`;
+   igRepliesList?.append(createCommentRow(data));
+   if (igRepliesList) igRepliesList.scrollTop = igRepliesList.scrollHeight;
+
+   activeModalState.commentsCount += 1;
+   if (activeModalState.cardCommentCounter) {
+    activeModalState.cardCommentCounter.textContent = `${activeModalState.commentsCount} comentarios`;
    }
-   drawerInput.value = '';
+   syncModalCounters();
+   igInput.value = '';
   } else {
-   alert('No se pudo publicar el comentario. Inténtalo de nuevo.');
+   alert('No se pudo enviar el comentario. Inténtalo de nuevo.');
   }
 
-  if (drawerSend) drawerSend.disabled = false;
+  if (igSend) igSend.disabled = false;
  });
 
  async function loadFeed() {
@@ -679,6 +722,7 @@
    return;
   }
   feed.replaceChildren();
+
   for (const post of posts) {
    const [likesRes, commentsRes, myLikeRes] = await Promise.all([
     db.from('gallery_likes').select('id', { count: 'exact', head: true }).eq('post_id', post.id),
@@ -688,74 +732,115 @@
 
    const card = document.createElement('article');
    card.className = 'photo-card';
+
+   const top = document.createElement('div');
+   top.className = 'photo-card-top';
+   const userBox = document.createElement('div');
+   userBox.className = 'photo-card-user';
+   const badge = document.createElement('div');
+   badge.className = 'ig-avatar-badge';
+   badge.textContent = 'F$';
+   const info = document.createElement('div');
+   const uName = document.createElement('strong');
+   uName.textContent = post.author_name || 'FRACA$QUAD';
+   const uDate = document.createElement('small');
+   uDate.textContent = post.created_at ? new Date(post.created_at).toLocaleDateString('es-SV') : '';
+   info.append(uName, uDate);
+   userBox.append(badge, info);
+   top.append(userBox);
+
+   const mediaBtn = document.createElement('button');
+   mediaBtn.type = 'button';
+   mediaBtn.className = 'photo-media-btn';
+   mediaBtn.setAttribute('aria-label', `Ver publicación: ${post.title || 'FRACA$QUAD'}`);
    const img = document.createElement('img');
    img.src = post.image_url;
    img.alt = post.title || 'Fotografía del clan';
    img.loading = 'lazy';
+   mediaBtn.append(img);
 
    const content = document.createElement('div');
    content.className = 'photo-content';
+
+   const actionRow = document.createElement('div');
+   actionRow.className = 'ig-action-row';
+
+   const likeBtn = document.createElement('button');
+   likeBtn.type = 'button';
+   likeBtn.className = 'ig-icon-btn' + (myLikeRes.data ? ' liked' : '');
+   likeBtn.setAttribute('aria-label', 'Me gusta');
+   const likeIcon = document.createElement('img');
+   likeIcon.src = 'assets/icons/like.svg';
+   likeIcon.alt = 'Like';
+   likeBtn.append(likeIcon);
+
+   const commentIconBtn = document.createElement('button');
+   commentIconBtn.type = 'button';
+   commentIconBtn.className = 'ig-icon-btn';
+   commentIconBtn.setAttribute('aria-label', 'Ver y escribir comentarios');
+   const commentIcon = document.createElement('img');
+   commentIcon.src = 'assets/icons/comentario.svg';
+   commentIcon.alt = 'Comentario';
+   commentIconBtn.append(commentIcon);
+
+   actionRow.append(likeBtn, commentIconBtn);
+
+   const countsLine = document.createElement('div');
+   countsLine.className = 'ig-counts-line';
+   const likeCountEl = document.createElement('span');
+   likeCountEl.textContent = `${likesRes.count || 0} likes`;
+   const commentCountEl = document.createElement('span');
+   commentCountEl.textContent = `${commentsRes.count || 0} comentarios`;
+   countsLine.append(likeCountEl, commentCountEl);
+
    const title = document.createElement('h3');
    title.textContent = post.title || 'FRACA$QUAD';
    const desc = document.createElement('p');
    desc.textContent = post.description || '';
-   const date = document.createElement('div');
-   date.className = 'photo-date';
-   date.textContent = new Date(post.created_at).toLocaleDateString('es-SV');
 
-   const actions = document.createElement('div');
-   actions.className = 'photo-actions';
-   const like = document.createElement('button');
-   like.className = 'like-button' + (myLikeRes.data ? ' liked' : '');
-   like.type = 'button';
-   like.textContent = myLikeRes.data ? '♥ Te gusta' : '♡ Me gusta';
+   const viewCommentsBtn = document.createElement('button');
+   viewCommentsBtn.type = 'button';
+   viewCommentsBtn.className = 'ig-open-comments-link';
+   viewCommentsBtn.textContent = 'Ver comentarios…';
 
-   let likesCount = likesRes.count || 0;
-   const count = document.createElement('span');
-   count.className = 'like-count';
-   count.textContent = `${likesCount} likes`;
-
-   const commentBtn = document.createElement('button');
-   commentBtn.className = 'comment-toggle-btn';
-   commentBtn.type = 'button';
-   const commentsTotal = commentsRes.count || 0;
-   commentBtn.textContent = `💬 Comentar (${commentsTotal})`;
-
-   const cc = document.createElement('span');
-   cc.className = 'comment-count';
-   cc.textContent = `${commentsTotal} comentarios`;
-
-   commentBtn.addEventListener('click', () => openCommentsDrawer(post, cc));
-
-   actions.append(like, count, commentBtn, cc);
-
-   let likedState = !!myLikeRes.data;
-   like.addEventListener('click', async () => {
-    like.disabled = true;
-    if (likedState) {
-     const { error: delErr } = await db.from('gallery_likes').delete().eq('post_id', post.id).eq('visitor_id', visitorId);
-     if (!delErr) {
-      likedState = false;
-      like.classList.remove('liked');
-      like.textContent = '♡ Me gusta';
-      likesCount = Math.max(0, likesCount - 1);
-      count.textContent = `${likesCount} likes`;
+   const stateObj = {
+    post,
+    liked: !!myLikeRes.data,
+    likesCount: likesRes.count || 0,
+    commentsCount: commentsRes.count || 0,
+    cardCommentCounter: commentCountEl,
+    toggleLike: async () => {
+     if (stateObj.liked) {
+      const { error: delErr } = await db.from('gallery_likes').delete().eq('post_id', post.id).eq('visitor_id', visitorId);
+      if (!delErr) {
+       stateObj.liked = false;
+       stateObj.likesCount = Math.max(0, stateObj.likesCount - 1);
+      }
+     } else {
+      const { error: insErr } = await db.from('gallery_likes').insert({ post_id: post.id, visitor_id: visitorId });
+      if (!insErr) {
+       stateObj.liked = true;
+       stateObj.likesCount += 1;
+      }
      }
-    } else {
-     const { error: insErr } = await db.from('gallery_likes').insert({ post_id: post.id, visitor_id: visitorId });
-     if (!insErr) {
-      likedState = true;
-      like.classList.add('liked');
-      like.textContent = '♥ Te gusta';
-      likesCount += 1;
-      count.textContent = `${likesCount} likes`;
-     }
+     likeBtn.classList.toggle('liked', stateObj.liked);
+     likeCountEl.textContent = `${stateObj.likesCount} likes`;
     }
-    like.disabled = false;
+   };
+
+   likeBtn.addEventListener('click', async () => {
+    likeBtn.disabled = true;
+    await stateObj.toggleLike();
+    likeBtn.disabled = false;
    });
 
-   content.append(title, desc, date, actions);
-   card.append(img, content);
+   const openModalHandler = () => openPostModal(stateObj);
+   commentIconBtn.addEventListener('click', openModalHandler);
+   viewCommentsBtn.addEventListener('click', openModalHandler);
+   mediaBtn.addEventListener('click', openModalHandler);
+
+   content.append(actionRow, countsLine, title, desc, viewCommentsBtn);
+   card.append(top, mediaBtn, content);
    feed.append(card);
   }
  }
@@ -765,7 +850,29 @@
   db.channel('fracasquad-gallery-live')
    .on('postgres_changes', { event: '*', schema: 'public', table: 'gallery_posts' }, loadFeed)
    .on('postgres_changes', { event: '*', schema: 'public', table: 'gallery_likes' }, loadFeed)
-   .on('postgres_changes', { event: '*', schema: 'public', table: 'gallery_comments' }, loadFeed)
+   .on('postgres_changes', { event: '*', schema: 'public', table: 'gallery_comments' }, async payload => {
+    loadFeed();
+    if (activeModalState && !igModal?.classList.contains('hidden')) {
+     const postId = payload?.new?.post_id || payload?.old?.post_id;
+     if (postId === activeModalState.post.id) {
+      const { data } = await db
+       .from('gallery_comments')
+       .select('*')
+       .eq('post_id', postId)
+       .order('created_at', { ascending: true })
+       .limit(200);
+      if (data && igRepliesList) {
+       igRepliesList.replaceChildren();
+       data.forEach(c => igRepliesList.append(createCommentRow(c)));
+       activeModalState.commentsCount = data.length;
+       if (activeModalState.cardCommentCounter) {
+        activeModalState.cardCommentCounter.textContent = `${data.length} comentarios`;
+       }
+       syncModalCounters();
+      }
+     }
+    }
+   })
    .subscribe();
  }
 
