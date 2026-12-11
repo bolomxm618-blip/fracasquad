@@ -5,6 +5,17 @@
   <meta name="theme-color" content="#09090c"><meta name="description" content="Sitio oficial de FRACA$QUAD. Más que un clan, somos una familia.">
   <title>FRACA$QUAD — Sitio oficial</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css">
+  <style>
+    .visitor-modal{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:16px;background:#050508e6;backdrop-filter:blur(6px)}
+    .visitor-modal.hidden{display:none}
+    .visitor-card{width:min(420px,95vw);background:#121116;border:1px solid #4c315c;border-radius:14px;padding:20px;display:grid;gap:12px;box-shadow:0 20px 55px #000}
+    .visitor-card h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-style:italic;font-size:26px;color:#fff}
+    .visitor-card p{margin:0;font-size:12px;color:#b8b0c2;line-height:1.5}
+    .visitor-card label{display:grid;gap:6px;font-size:11px;color:#dfd7ea}
+    .visitor-card input{width:100%;border:1px solid #39333f;border-radius:7px;background:#09090c;color:#fff;padding:10px 12px;font:12px Inter,Arial;outline:none}
+    .visitor-card input:focus{border-color:#a43be2}
+    .visitor-error{margin:0;font-size:11px;color:#ff8ea1;min-height:14px}
+  </style>
 </head>
 <body>
 <header class="topbar"><a class="wordmark" href="#inicio" aria-label="FRACA$QUAD inicio">FRACA$QUAD</a><button class="menu-toggle" id="menuToggle" aria-label="Abrir menú" aria-expanded="false">☰</button><nav id="mainNav"><a class="active" href="#inicio">Inicio</a><a href="#victorias">Victorias</a><a href="#integrantes">Integrantes</a><a href="#torneos">Torneos</a><a href="#galeria">Galería</a><a href="#transmisiones">Transmisiones</a><a href="#noticias">Noticias</a><a href="#contacto">Contacto</a></nav><div class="social-mini"><a data-social="tiktok" href="https://www.tiktok.com/@bolo7_x7?_r=1&_t=ZS-9C7mvjU2dT0" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><img src="assets/icons/tiktok.svg" alt=""></a><a data-social="discord" href="https://discord.gg/bj6A8z8ug" target="_blank" rel="noopener noreferrer" aria-label="Discord"><img src="assets/icons/discord.svg" alt=""></a></div></header>
@@ -29,12 +40,41 @@
 </section>
 <section class="panel" id="integrantes"><div class="section-head"><div><span class="section-icon">♟</span><h2>Integrantes</h2></div><span class="muted">Nuestro equipo</span></div><div id="membersGrid" class="members-grid"><div class="empty-member"><div class="avatar-placeholder">＋</div><b>Espacio disponible</b><small>Agrega integrantes desde administración.</small></div></div></section>
 <section class="panel wide" id="torneos"><div class="section-head"><div><span class="section-icon">▦</span><h2>Torneos y eventos</h2></div><span class="status-pill">PUBLICACIONES OFICIALES</span></div><div id="tournamentList" class="tournament-list"><div class="empty-state"><b>Aún no hay torneos publicados</b><p>Los eventos oficiales aparecerán aquí cuando el administrador los publique.</p></div></div></section>
-<section class="panel" id="inscripciones"><div class="section-head"><div><span class="section-icon">▤</span><h2>Inscripciones</h2></div></div><p class="panel-intro">¿Quieres participar? Selecciona un torneo con inscripciones abiertas y envía tus datos.</p><form id="registrationForm" class="form-stack"><label>Nombre de jugador<input name="player" required maxlength="40" placeholder="Tu nombre en el juego"></label><label>ID de jugador<input name="playerId" required maxlength="30" placeholder="Tu ID"></label><label>Selecciona el torneo<select name="tournament" id="tournamentSelect" required><option value="">No hay torneos disponibles</option></select></label><label>Contacto (opcional)<input name="contact" maxlength="80" placeholder="Usuario de Discord o TikTok"></label><button class="button button-primary" type="submit" id="registerButton" disabled>Enviar inscripción <span>→</span></button><p class="form-note" id="formMessage" role="status">Las inscripciones se habilitarán cuando haya un torneo abierto.</p></form></section>
+<section class="panel" id="inscripciones"><div class="section-head"><div><span class="section-icon">▤</span><h2>Inscripciones</h2></div></div><p class="panel-intro">¿Quieres participar? Selecciona un torneo con inscripciones abiertas y envía tus datos.</p><form id="registrationForm" class="form-stack"><label>Nombre de jugador<input name="player" required maxlength="40" placeholder="Tu nombre en el juego"></label><label>Nick de Free Fire<input name="ff_nick" required maxlength="40" placeholder="Tu nick en Free Fire"></label><label>ID de jugador<input name="playerId" required maxlength="30" placeholder="Tu ID"></label><label>Región<select name="region" required><option value="">Selecciona tu región</option><option value="EE.UU. / Norteamérica">EE.UU. / Norteamérica</option><option value="Sudamérica (SAM)">Sudamérica (SAM)</option><option value="Brasil (BR)">Brasil (BR)</option><option value="Europa">Europa</option><option value="Otra región">Otra región</option></select></label><label>Rol<select name="role" required><option value="">Selecciona tu rol</option><option value="Rusher">Rusher</option><option value="Soporte">Soporte</option><option value="Francotirador / Sniper">Francotirador / Sniper</option><option value="IGL / Estratega">IGL / Estratega</option><option value="Flexible">Flexible</option></select></label><label>Selecciona el torneo<select name="tournament" id="tournamentSelect" required><option value="">No hay torneos disponibles</option></select></label><label>Contacto (opcional)<input name="contact" maxlength="80" placeholder="Usuario de Discord o TikTok"></label><button class="button button-primary" type="submit" id="registerButton" disabled>Enviar inscripción <span>→</span></button><p class="form-note" id="formMessage" role="status">Las inscripciones se habilitarán cuando haya un torneo abierto.</p></form></section>
 <section class="panel" id="galeria"><div class="section-head"><div><span class="section-icon">▧</span><h2>Galería del clan</h2></div></div><p class="panel-intro">Fotografías publicadas por la administración. Puedes dejar un like y comentar cada publicación.</p><div id="photoFeed" class="photo-feed"><div class="empty-state"><b>Aún no hay fotografías publicadas</b><p>Las imágenes aparecerán aquí cuando el administrador las suba.</p></div></div></section>
-<section class="panel" id="transmisiones"><div class="section-head"><div><span class="section-icon">▷</span><h2>Transmisiones</h2></div></div><div class="empty-state compact"><b>Próximas transmisiones</b><p>Los enlaces de TikTok LIVE y las grabaciones se mostrarán aquí.</p></div></section>
-<section class="panel" id="logros"><div class="section-head"><div><span class="section-icon">✧</span><h2>Logros</h2></div></div><div class="empty-state compact"><b>Historial de logros</b><p>Los resultados oficiales y reconocimientos se publicarán aquí.</p></div></section>
+<section class="panel" id="transmisiones"><div class="section-head"><div><span class="section-icon">▷</span><h2>Transmisiones</h2></div></div><div id="streamsList" class="empty-state compact"><b>Próximas transmisiones</b><p>Los enlaces de TikTok LIVE y las grabaciones se mostrarán aquí.</p></div></section>
+<section class="panel" id="logros"><div class="section-head"><div><span class="section-icon">✧</span><h2>Logros</h2></div></div><div id="achievementsList" class="empty-state compact"><b>Historial de logros</b><p>Los resultados oficiales y reconocimientos se publicarán aquí.</p></div></section>
 <section class="panel" id="noticias"><div class="section-head"><div><span class="section-icon">▰</span><h2>Noticias del clan</h2></div></div><div id="newsList" class="empty-state compact"><b>Sin noticias por ahora</b><p>Los anuncios oficiales aparecerán en este espacio.</p></div></section>
 <section class="panel contact-panel" id="contacto"><div class="section-head"><div><span class="section-icon">➤</span><h2>Contacto</h2></div></div><p>Encuéntranos en nuestras comunidades oficiales.</p><div class="social-large"><a data-social="tiktok" href="https://www.tiktok.com/@bolo7_x7?_r=1&_t=ZS-9C7mvjU2dT0" target="_blank" rel="noopener noreferrer"><img src="assets/icons/tiktok.svg" alt="">TikTok</a><a data-social="discord" href="https://discord.gg/bj6A8z8ug" target="_blank" rel="noopener noreferrer"><img src="assets/icons/discord.svg" alt="">Discord</a><a data-social="whatsapp" href="https://chat.whatsapp.com/I4RZiho1YbBLwPFRprADKm?s=cl&amp;p=i&amp;iam=2" target="_blank" rel="noopener noreferrer"><img src="assets/icons/whatsapp.svg" alt="">WhatsApp reclutamiento</a></div></section>
+</div>
+<div id="firstVisitModal" class="visitor-modal hidden" role="dialog" aria-modal="true" aria-labelledby="firstVisitTitle">
+  <div class="visitor-card">
+    <h2 id="firstVisitTitle">FRACA$QUAD</h2>
+    <p>Ingresa tu nombre de usuario para continuar en la comunidad.</p>
+    <form id="firstVisitForm">
+      <label>Nombre de usuario
+        <input id="firstVisitNick" type="text" maxlength="24" minlength="2" required autocomplete="nickname">
+      </label>
+      <p id="firstVisitError" class="visitor-error"></p>
+      <div class="admin-actions">
+        <button type="submit" class="button button-primary">Continuar</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div id="tiktokCommentsDrawer" class="tiktok-drawer hidden" role="dialog" aria-modal="true" aria-labelledby="tiktokDrawerTitle">
+  <div id="tiktokDrawerBackdrop" class="tiktok-drawer-backdrop"></div>
+  <div class="tiktok-drawer-sheet">
+    <div class="tiktok-drawer-head">
+      <h3 id="tiktokDrawerTitle" class="tiktok-drawer-title">Comentarios</h3>
+      <button type="button" id="tiktokDrawerClose" class="tiktok-drawer-close" aria-label="Cerrar comentarios">✕</button>
+    </div>
+    <div id="tiktokDrawerList" class="tiktok-drawer-list"></div>
+    <form id="tiktokDrawerForm" class="tiktok-comment-form">
+      <input id="tiktokDrawerInput" type="text" maxlength="400" required placeholder="Añade un comentario...">
+      <button id="tiktokDrawerSend" type="submit">Publicar</button>
+    </form>
+  </div>
 </div>
 </main>
 <footer class="footer"><a class="footer-brand" href="#inicio">FRACA$QUAD</a><p>“Más que un clan, somos una familia”</p><span>© <span id="year"></span> FRACA$QUAD · Sitio oficial</span><a class="admin-link" href="admin.html">Administración</a></footer>

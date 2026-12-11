@@ -1,5 +1,372 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Panel privado — FRACA$QUAD</title><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css"><style>.admin-shell{max-width:1000px}.admin-card label{margin:5px 0}.admin-card input[type=file]{padding:8px}.admin-card textarea{min-height:90px}.admin-row{flex-wrap:wrap}.admin-row small{color:#aaa}.admin-top .wordmark{font-size:30px}.admin-status{padding:10px;border-radius:8px;background:#19121f;color:#d8b2ed;font-size:12px;line-height:1.6}.admin-preview{width:90px;height:65px;object-fit:cover;border-radius:6px}.admin-grid label.full{grid-column:1/-1}</style></head><body class="admin-body"><main class="admin-shell"><div class="admin-top"><a class="wordmark" href="index.html">FRACA$QUAD</a><a class="admin-link" href="index.html">← Volver a la web pública</a></div>
-<section class="admin-card" id="loginBox"><h2>Panel privado de administración</h2><p class="admin-status">Inicia sesión con el correo y contraseña creados en Supabase Authentication. No existe una contraseña pública de demostración.</p><div class="admin-grid"><label>Correo electrónico<input id="email" type="email" autocomplete="username" required placeholder="admin@tudominio.com"></label><label>Contraseña<input id="password" type="password" autocomplete="current-password" required placeholder="Tu contraseña"></label></div><div class="admin-actions"><button class="button button-primary" id="loginBtn">Iniciar sesión</button></div><p id="loginMsg" class="notice" role="status"></p></section>
-<div id="dashboard" class="hidden"><section class="admin-card"><div class="section-head"><h2>Publicar fotografía</h2><span class="status-pill">GALERÍA PÚBLICA</span></div><p class="notice">Las imágenes publicadas aparecerán en la web. Los visitantes podrán dar like y comentar.</p><form id="postForm" class="admin-grid"><label>Título<input id="postTitle" maxlength="100" required placeholder="Ej. Victoria en sala"></label><label>Fotografía<input id="postImage" type="file" accept="image/jpeg,image/png,image/webp" required></label><label class="full">Descripción<textarea id="postDescription" maxlength="600" placeholder="Cuenta brevemente qué ocurrió..."></textarea></label><div class="admin-actions full"><button class="button button-primary" id="publishBtn" type="submit">Subir y publicar</button></div></form><p id="postMsg" class="notice" role="status"></p><div id="postsAdminList" class="admin-list"></div></section>
-<section class="admin-card"><h2>Publicaciones y moderación</h2><p class="notice">Puedes eliminar fotografías publicadas desde aquí. Los likes y comentarios se comparten en la página pública.</p><div id="moderationList" class="admin-list"></div></section><section class="admin-card"><h2>Enlaces oficiales</h2><div class="admin-grid"><label class="full">TikTok<input readonly value="https://www.tiktok.com/@bolo7_x7?_r=1&_t=ZS-9C7mvjU2dT0"></label><label class="full">Discord<input readonly value="https://discord.gg/bj6A8z8ug"></label><label class="full">WhatsApp reclutamiento<input readonly value="https://chat.whatsapp.com/I4RZiho1YbBLwPFRprADKm?s=cl&amp;p=i&amp;iam=2"></label></div></section><div class="admin-actions"><button class="button" id="logoutBtn">Cerrar sesión</button></div></div></main>
-<script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="admin.js"></script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Panel privado — FRACA$QUAD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .admin-shell{max-width:1120px}
+    .admin-top .wordmark{font-size:30px}
+    .admin-status{padding:11px 13px;border-radius:9px;background:#19121f;color:#d8b2ed;font-size:12px;line-height:1.6}
+    .admin-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+    .admin-tab{border:1px solid #4c315c;background:#15111c;color:#dfd7e8;border-radius:20px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;transition:.2s}
+    .admin-tab:hover{border-color:var(--purple);color:#fff}
+    .admin-tab.active{background:linear-gradient(110deg,#8d20ce,#54118b);border-color:#c675ff;color:#fff}
+    .admin-grid label{margin:3px 0}
+    .admin-grid label.full,.admin-actions.full{grid-column:1/-1}
+    .admin-card input[type=file]{padding:8px}
+    .admin-preview{width:84px;height:62px;object-fit:cover;border-radius:7px;background:#1b1324;flex-shrink:0}
+    .admin-row{flex-wrap:wrap;align-items:center}
+    .admin-row-info{flex:1;min-width:200px;display:grid;gap:3px}
+    .admin-row-info strong{font-size:13px;color:#fff}
+    .admin-row-info small{color:#b4adbf;font-size:11px;line-height:1.45}
+    .admin-row-btns{display:flex;flex-wrap:wrap;gap:6px}
+    .btn-mini{border:1px solid #633880;background:#22142e;color:#fff;border-radius:7px;padding:7px 11px;font-size:11px;font-weight:700;cursor:pointer}
+    .btn-mini:hover{border-color:#c26eff;background:#311b44}
+    .btn-mini.ok{border-color:#2c7a4b;background:#133521}
+    .btn-mini.warn{border-color:#8a5a1e;background:#36230d}
+    .btn-mini.danger{border-color:#8c2d3d;background:#381219}
+    .pill-reg{display:inline-block;padding:2px 8px;border-radius:12px;font-size:10px;font-weight:700;text-transform:uppercase;width:fit-content}
+    .pill-pendiente{background:#2d2211;color:#ffd27d;border:1px solid #75561c}
+    .pill-aceptada{background:#123020;color:#7ef2ab;border:1px solid #266b45}
+    .pill-rechazada{background:#33131a;color:#ff8fa1;border:1px solid #752737}
+    @media(max-width:650px){
+      .admin-tab{flex:1 1 calc(50% - 8px);text-align:center}
+    }
+  </style>
+</head>
+<body class="admin-body">
+<main class="admin-shell">
+  <div class="admin-top">
+    <a class="wordmark" href="index.html">FRACA$QUAD</a>
+    <a class="admin-link" href="index.html">← Volver a la web pública</a>
+  </div>
+
+  <!-- LOGIN -->
+  <section class="admin-card" id="loginBox">
+    <h2>Panel privado de administración</h2>
+    <p class="admin-status">Inicia sesión con tu cuenta autorizada en Supabase Authentication.</p>
+    <form id="loginForm" class="admin-grid">
+      <label>Correo electrónico
+        <input id="email" type="email" autocomplete="username" required placeholder="admin@tudominio.com">
+      </label>
+      <label>Contraseña
+        <input id="password" type="password" autocomplete="current-password" required placeholder="Tu contraseña">
+      </label>
+      <div class="admin-actions full">
+        <button class="button button-primary" id="loginBtn" type="submit">Iniciar sesión</button>
+      </div>
+    </form>
+    <p id="loginMsg" class="notice" role="status"></p>
+  </section>
+
+  <!-- DASHBOARD COMPLETO -->
+  <div id="dashboard" class="hidden">
+    <nav class="admin-tabs" aria-label="Secciones de administración">
+      <button type="button" class="admin-tab active" data-tab="tab-galeria">Galería</button>
+      <button type="button" class="admin-tab" data-tab="tab-carrusel">Carrusel</button>
+      <button type="button" class="admin-tab" data-tab="tab-integrantes">Integrantes</button>
+      <button type="button" class="admin-tab" data-tab="tab-torneos">Torneos</button>
+      <button type="button" class="admin-tab" data-tab="tab-inscripciones">Inscripciones</button>
+      <button type="button" class="admin-tab" data-tab="tab-eventos">Eventos</button>
+      <button type="button" class="admin-tab" data-tab="tab-transmisiones">Transmisiones</button>
+      <button type="button" class="admin-tab" data-tab="tab-logros">Logros</button>
+      <button type="button" class="admin-tab" data-tab="tab-noticias">Noticias</button>
+    </nav>
+
+    <!-- 1. GALERÍA -->
+    <section class="admin-card tab-panel" id="tab-galeria">
+      <div class="section-head">
+        <h2>Galería del clan</h2>
+        <span class="status-pill">FOTOS, LIKES Y COMENTARIOS</span>
+      </div>
+      <form id="postForm" class="admin-grid">
+        <input type="hidden" id="postEditId">
+        <label>Título
+          <input id="postTitle" maxlength="100" required placeholder="Ej. Victoria en sala">
+        </label>
+        <label>Autor mostrado
+          <input id="postAuthor" maxlength="40" value="FRACA$QUAD Admin" placeholder="FRACA$QUAD Admin">
+        </label>
+        <label class="full">Fotografía (JPG, PNG o WEBP · obligatoria al crear, opcional al editar)
+          <input id="postImage" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <label class="full">Descripción
+          <textarea id="postDescription" maxlength="600" placeholder="Cuenta brevemente qué ocurrió..."></textarea>
+        </label>
+        <div class="admin-actions full">
+          <button class="button button-primary" id="publishBtn" type="submit">Subir y publicar</button>
+          <button class="btn-mini hidden" id="postCancelEdit" type="button">Cancelar edición</button>
+        </div>
+      </form>
+      <p id="postMsg" class="notice" role="status"></p>
+      <div id="moderationList" class="admin-list"></div>
+    </section>
+
+    <!-- 2. CARRUSEL PRINCIPAL -->
+    <section class="admin-card tab-panel hidden" id="tab-carrusel">
+      <div class="section-head">
+        <h2>Carrusel principal</h2>
+        <span class="status-pill">SI ESTÁ VACÍO SE MANTIENEN LAS 18 SALAS BASE</span>
+      </div>
+      <form id="slideForm" class="admin-grid">
+        <input type="hidden" id="slideEditId">
+        <label>Texto / Leyenda
+          <input id="slideCaption" maxlength="90" required placeholder="Ej. Sala ganada #19 · Torneo">
+        </label>
+        <label>Orden (número)
+          <input id="slideOrder" type="number" value="0">
+        </label>
+        <label class="full">Imagen del carrusel (obligatoria al crear, opcional al editar)
+          <input id="slideImage" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <div class="admin-actions full">
+          <button class="button button-primary" id="slideSaveBtn" type="submit">Guardar diapositiva</button>
+          <button class="btn-mini hidden" id="slideCancelEdit" type="button">Cancelar edición</button>
+        </div>
+      </form>
+      <p id="slideMsg" class="notice" role="status"></p>
+      <div id="slidesAdminList" class="admin-list"></div>
+    </section>
+
+    <!-- 3. INTEGRANTES -->
+    <section class="admin-card tab-panel hidden" id="tab-integrantes">
+      <div class="section-head">
+        <h2>Integrantes del clan</h2>
+        <span class="status-pill">ROSTER OFICIAL</span>
+      </div>
+      <form id="memberForm" class="admin-grid">
+        <input type="hidden" id="memberEditId">
+        <label>Nombre
+          <input id="memberName" maxlength="50" required placeholder="Nombre del jugador">
+        </label>
+        <label>Apodo / Nick FF
+          <input id="memberNickname" maxlength="40" placeholder="Nick dentro de Free Fire">
+        </label>
+        <label>Rol dentro del equipo
+          <select id="memberRole" required>
+            <option value="">Selecciona un rol</option>
+            <option value="Líder del clan">Líder del clan</option>
+            <option value="Líder interno">Líder interno</option>
+            <option value="Decano">Decano</option>
+            <option value="Integrante">Integrante</option>
+          </select>
+        </label>
+        <label>Orden de aparición
+          <input id="memberOrder" type="number" value="0">
+        </label>
+        <label class="full">Fotografía individual
+          <input id="memberPhoto" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <label class="full">Descripción
+          <textarea id="memberBio" maxlength="300" placeholder="Breve descripción o trayectoria del integrante..."></textarea>
+        </label>
+        <div class="admin-actions full">
+          <button class="button button-primary" id="memberSaveBtn" type="submit">Guardar integrante</button>
+          <button class="btn-mini hidden" id="memberCancelEdit" type="button">Cancelar edición</button>
+        </div>
+      </form>
+      <p id="memberMsg" class="notice" role="status"></p>
+      <div id="membersAdminList" class="admin-list"></div>
+    </section>
+
+    <!-- 4. TORNEOS -->
+    <section class="admin-card tab-panel hidden" id="tab-torneos">
+      <div class="section-head">
+        <h2>Torneos</h2>
+        <span class="status-pill">INSCRIPCIONES Y RESULTADOS</span>
+      </div>
+      <form id="tournamentForm" class="admin-grid">
+        <input type="hidden" id="tournamentEditId">
+        <label>Nombre del torneo
+          <input id="tournamentName" maxlength="90" required placeholder="Ej. Copa FRACA$QUAD 4v4">
+        </label>
+        <label>Fecha
+          <input id="tournamentDate" maxlength="50" placeholder="Ej. 20 Dic 2026 · 8:00 PM">
+        </label>
+        <label>Estado
+          <select id="tournamentStatus" required>
+            <option value="Próximo">Próximo</option>
+            <option value="Activo">Activo</option>
+            <option value="Finalizado">Finalizado</option>
+          </select>
+        </label>
+        <label>Imagen del torneo
+          <input id="tournamentImage" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <label class="full">Descripción
+          <textarea id="tournamentDesc" maxlength="600" placeholder="Reglas, modalidad, premios..."></textarea>
+        </label>
+        <label class="full">Información y resultados
+          <textarea id="tournamentResults" maxlength="600" placeholder="Resultados oficiales, ganadores o notas..."></textarea>
+        </label>
+        <div class="admin-actions full">
+          <button class="button button-primary" id="tournamentSaveBtn" type="submit">Guardar torneo</button>
+          <button class="btn-mini hidden" id="tournamentCancelEdit" type="button">Cancelar edición</button>
+        </div>
+      </form>
+      <p id="tournamentMsg" class="notice" role="status"></p>
+      <div id="tournamentsAdminList" class="admin-list"></div>
+    </section>
+
+    <!-- 5. INSCRIPCIONES -->
+    <section class="admin-card tab-panel hidden" id="tab-inscripciones">
+      <div class="section-head">
+        <h2>Inscripciones</h2>
+        <span class="status-pill">SOLICITUDES RECIBIDAS</span>
+      </div>
+      <p class="notice">Revisa los datos de cada jugador inscrito, acepta o rechaza solicitudes, o elimina registros.</p>
+      <div class="admin-actions">
+        <button type="button" class="btn-mini" id="reloadRegistrationsBtn">Actualizar lista</button>
+      </div>
+      <div id="registrationsAdminList" class="admin-list"></div>
+    </section>
+
+    <!-- 6. EVENTOS DEL CLAN -->
+    <section class="admin-card tab-panel hidden" id="tab-eventos">
+      <div class="section-head">
+        <h2>Eventos del clan</h2>
+        <span class="status-pill">ACTIVIDADES Y SALAS</span>
+      </div>
+      <form id="eventForm" class="admin-grid">
+        <input type="hidden" id="eventEditId">
+        <label>Nombre del evento
+          <input id="eventTitle" maxlength="90" required placeholder="Ej. Versus interno de escuadras">
+        </label>
+        <label>Fecha
+          <input id="eventDate" maxlength="50" placeholder="Ej. 18 Dic 2026">
+        </label>
+        <label>Estado del evento
+          <select id="eventStatus">
+            <option value="Próximo">Próximo</option>
+            <option value="En curso">En curso</option>
+            <option value="Finalizado">Finalizado</option>
+          </select>
+        </label>
+        <label>Fotografía del evento
+          <input id="eventImage" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <label class="full">Descripción
+          <textarea id="eventDesc" maxlength="600" placeholder="Detalles del evento..."></textarea>
+        </label>
+        <label class="full">Resultados
+          <textarea id="eventResults" maxlength="400" placeholder="Marcador o resumen de resultados..."></textarea>
+        </label>
+        <div class="admin-actions full">
+          <button class="button button-primary" id="eventSaveBtn" type="submit">Guardar evento</button>
+          <button class="btn-mini hidden" id="eventCancelEdit" type="button">Cancelar edición</button>
+        </div>
+      </form>
+      <p id="eventMsg" class="notice" role="status"></p>
+      <div id="eventsAdminList" class="admin-list"></div>
+    </section>
+
+    <!-- 7. TRANSMISIONES -->
+    <section class="admin-card tab-panel hidden" id="tab-transmisiones">
+      <div class="section-head">
+        <h2>Transmisiones</h2>
+        <span class="status-pill">YOUTUBE, TIKTOK LIVE O VIDEO SUBIDO</span>
+      </div>
+      <form id="streamForm" class="admin-grid">
+        <input type="hidden" id="streamEditId">
+        <label>Título
+          <input id="streamTitle" maxlength="90" required placeholder="Ej. Directo Final Torneo">
+        </label>
+        <label>Fecha
+          <input id="streamDate" maxlength="50" placeholder="Ej. 15 Dic 2026">
+        </label>
+        <label class="full">Enlace de YouTube / TikTok / plataforma (opcional si subes archivo de video)
+          <input id="streamUrl" type="url" placeholder="https://www.youtube.com/watch?v=...">
+        </label>
+        <label>Subir archivo de video (MP4/WEBM · máx. 45 MB, opcional)
+          <input id="streamVideoFile" type="file" accept="video/mp4,video/webm">
+        </label>
+        <label>Miniatura (JPG/PNG/WEBP, opcional)
+          <input id="streamThumbFile" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <label class="full">Descripción
+          <textarea id="streamDesc" maxlength="500" placeholder="Descripción de la transmisión o clip..."></textarea>
+        </label>
+        <div class="admin-actions full">
+          <button class="button button-primary" id="streamSaveBtn" type="submit">Guardar transmisión</button>
+          <button class="btn-mini hidden" id="streamCancelEdit" type="button">Cancelar edición</button>
+        </div>
+      </form>
+      <p id="streamMsg" class="notice" role="status"></p>
+      <div id="streamsAdminList" class="admin-list"></div>
+    </section>
+
+    <!-- 8. LOGROS -->
+    <section class="admin-card tab-panel hidden" id="tab-logros">
+      <div class="section-head">
+        <h2>Logros del clan</h2>
+        <span class="status-pill">TROFEOS Y RECONOCIMIENTOS</span>
+      </div>
+      <form id="achievementForm" class="admin-grid">
+        <input type="hidden" id="achievementEditId">
+        <label>Título del logro
+          <input id="achievementTitle" maxlength="90" required placeholder="Ej. Campeones Sala Competitiva">
+        </label>
+        <label>Fecha
+          <input id="achievementDate" maxlength="50" placeholder="Ej. Diciembre 2026">
+        </label>
+        <label class="full">Fotografía del logro
+          <input id="achievementImage" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <label class="full">Descripción
+          <textarea id="achievementDesc" maxlength="500" placeholder="Detalles del logro alcanzado..."></textarea>
+        </label>
+        <div class="admin-actions full">
+          <button class="button button-primary" id="achievementSaveBtn" type="submit">Guardar logro</button>
+          <button class="btn-mini hidden" id="achievementCancelEdit" type="button">Cancelar edición</button>
+        </div>
+      </form>
+      <p id="achievementMsg" class="notice" role="status"></p>
+      <div id="achievementsAdminList" class="admin-list"></div>
+    </section>
+
+    <!-- 9. NOTICIAS -->
+    <section class="admin-card tab-panel hidden" id="tab-noticias">
+      <div class="section-head">
+        <h2>Noticias del clan</h2>
+        <span class="status-pill">COMUNICADOS OFICIALES</span>
+      </div>
+      <form id="newsForm" class="admin-grid">
+        <input type="hidden" id="newsEditId">
+        <label>Título de la noticia
+          <input id="newsTitle" maxlength="100" required placeholder="Ej. Apertura de reclutamiento">
+        </label>
+        <label>Fecha de publicación
+          <input id="newsDate" maxlength="50" placeholder="Ej. 11 Dic 2026">
+        </label>
+        <label class="full">Fotografía de la noticia (opcional)
+          <input id="newsImage" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <label class="full">Contenido / Descripción
+          <textarea id="newsBody" maxlength="900" required placeholder="Redacta el comunicado oficial..."></textarea>
+        </label>
+        <div class="admin-actions full">
+          <button class="button button-primary" id="newsSaveBtn" type="submit">Publicar noticia</button>
+          <button class="btn-mini hidden" id="newsCancelEdit" type="button">Cancelar edición</button>
+        </div>
+      </form>
+      <p id="newsMsg" class="notice" role="status"></p>
+      <div id="newsAdminList" class="admin-list"></div>
+    </section>
+
+    <div class="admin-actions">
+      <button class="button" id="logoutBtn" type="button">Cerrar sesión</button>
+    </div>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="admin.js"></script>
+</body>
+</html>
