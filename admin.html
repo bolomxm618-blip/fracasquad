@@ -21,6 +21,7 @@
     .admin-grid label.full,.admin-actions.full{grid-column:1/-1}
     .admin-card input[type=file]{padding:8px}
     .admin-preview{width:84px;height:62px;object-fit:cover;border-radius:7px;background:#1b1324;flex-shrink:0}
+    .banner-admin-preview{width:100%;max-width:960px;aspect-ratio:1920 / 180;height:auto;max-height:140px;object-fit:cover;border-radius:8px;border:1px solid #4a345c;background:#09090d;display:block;margin-top:8px}
     .admin-row{flex-wrap:wrap;align-items:center}
     .admin-row-info{flex:1;min-width:200px;display:grid;gap:3px}
     .admin-row-info strong{font-size:13px;color:#fff}
@@ -68,7 +69,8 @@
   <!-- DASHBOARD COMPLETO -->
   <div id="dashboard" class="hidden">
     <nav class="admin-tabs" aria-label="Secciones de administración">
-      <button type="button" class="admin-tab active" data-tab="tab-galeria">Galería</button>
+      <button type="button" class="admin-tab active" data-tab="tab-ajustes">Banner y stats</button>
+      <button type="button" class="admin-tab" data-tab="tab-galeria">Galería</button>
       <button type="button" class="admin-tab" data-tab="tab-carrusel">Carrusel</button>
       <button type="button" class="admin-tab" data-tab="tab-integrantes">Integrantes</button>
       <button type="button" class="admin-tab" data-tab="tab-torneos">Torneos</button>
@@ -79,8 +81,48 @@
       <button type="button" class="admin-tab" data-tab="tab-noticias">Noticias</button>
     </nav>
 
+    <!-- 0. BANNER 1920x180 Y ESTADÍSTICAS -->
+    <section class="admin-card tab-panel" id="tab-ajustes">
+      <div class="section-head">
+        <h2>Banner (1920 × 180) y estadísticas</h2>
+        <span class="status-pill">CONFIGURACIÓN PRINCIPAL</span>
+      </div>
+
+      <form id="bannerStatsForm" class="admin-grid">
+        <label class="full">URL del banner (1920 × 180 px, opcional si subes archivo)
+          <input id="bannerUrlInput" type="text" placeholder="Ej. assets/banner-1920x180.png o https://...">
+        </label>
+        <label class="full">Subir imagen de banner (JPG, PNG o WEBP · recomendado 1920 × 180 px)
+          <input id="bannerFileInput" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <div class="full">
+          <small class="notice">Vista previa del banner (proporción 1920 × 180):</small>
+          <img id="bannerPreviewImg" class="banner-admin-preview hidden" src="" alt="Vista previa del banner">
+        </div>
+
+        <label>Torneos ganados
+          <input id="statWinsInput" type="text" placeholder="Ej. 0 o 2">
+        </label>
+        <label>Victorias en salas
+          <input id="statMatchesInput" type="text" placeholder="Ej. 18">
+        </label>
+        <label>Integrantes activos
+          <input id="statMembersInput" type="text" placeholder="Ej. 3">
+        </label>
+        <label>Tiempo de creación
+          <input id="statCreationInput" type="text" placeholder="Ej. 1 año y 6 meses">
+        </label>
+
+        <div class="admin-actions full">
+          <button class="button button-primary" id="saveBannerStatsBtn" type="submit">Guardar banner y estadísticas</button>
+          <button type="button" class="btn-mini danger" id="clearBannerBtn">Quitar banner</button>
+        </div>
+      </form>
+      <p id="bannerStatsMsg" class="notice" role="status"></p>
+    </section>
+
     <!-- 1. GALERÍA -->
-    <section class="admin-card tab-panel" id="tab-galeria">
+    <section class="admin-card tab-panel hidden" id="tab-galeria">
       <div class="section-head">
         <h2>Galería del clan</h2>
         <span class="status-pill">FOTOS, LIKES Y COMENTARIOS</span>
