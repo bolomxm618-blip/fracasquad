@@ -149,7 +149,13 @@
           <input id="memberNickname" maxlength="40" placeholder="Nick dentro de Free Fire">
         </label>
         <label>Rol dentro del equipo
-          <input id="memberRole" maxlength="40" required placeholder="Ej. Líder / Rusher / Soporte">
+          <select id="memberRole" required>
+            <option value="">Selecciona un rol</option>
+            <option value="Líder del clan">Líder del clan</option>
+            <option value="Líder interno">Líder interno</option>
+            <option value="Decano">Decano</option>
+            <option value="Integrante">Integrante</option>
+          </select>
         </label>
         <label>Orden de aparición
           <input id="memberOrder" type="number" value="0">
