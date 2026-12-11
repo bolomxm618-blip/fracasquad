@@ -18,7 +18,7 @@
   </style>
 </head>
 <body>
-<header class="topbar"><a class="wordmark" href="#inicio" aria-label="FRACA$QUAD inicio">FRACA$QUAD</a><button class="menu-toggle" id="menuToggle" aria-label="Abrir menú" aria-expanded="false">☰</button><nav id="mainNav"><a class="active" href="#inicio">Inicio</a><a href="#victorias">Victorias</a><a href="#integrantes">Integrantes</a><a href="#torneos">Torneos</a><a href="#galeria">Galería</a><a href="#transmisiones">Transmisiones</a><a href="#noticias">Noticias</a><a href="#contacto">Contacto</a></nav><div class="social-mini"><a data-social="tiktok" href="https://www.tiktok.com/@bolo7_x7?_r=1&_t=ZS-9C7mvjU2dT0" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><img src="assets/icons/tiktok.svg" alt=""></a><a data-social="discord" href="https://discord.gg/bj6A8z8ug" target="_blank" rel="noopener noreferrer" aria-label="Discord"><img src="assets/icons/discord.svg" alt=""></a></div></header>
+<header class="topbar"><a class="wordmark" href="#inicio" aria-label="FRACA$QUAD inicio">FRACA$QUAD</a><button class="menu-toggle" id="menuToggle" aria-label="Abrir menú" aria-expanded="false">☰</button><nav id="mainNav"><a class="active" href="#inicio">Inicio</a><a href="#victorias">Victorias</a><a href="#integrantes">Integrantes</a><a href="#torneos">Torneos</a><a href="#galeria">Galería</a><a href="#transmisiones">Transmisiones</a><a href="#noticias">Noticias</a><a href="#contacto">Contacto</a></nav></header>
 <main>
 <section class="hero section-wrap" id="inicio"><div class="hero-art"><img src="assets/logo-referencia.png" alt="Logotipo FRACA$QUAD de la imagen de referencia"></div><div class="hero-copy"><p class="eyebrow">SITIO OFICIAL DEL CLAN</p><h1>FRACA$QUAD</h1><p class="slogan">“Más que un clan, somos una familia”</p><div class="hero-line"></div><a class="button button-primary" href="#integrantes">Conoce el clan <span>→</span></a></div><div class="hero-tag">COMPETENCIA <i>·</i> RESPETO <i>·</i> FAMILIA</div></section>
 <section class="stats section-wrap" aria-label="Estadísticas del clan"><div class="stat"><span class="stat-icon">🏆</span><div><small>Torneos ganados</small><strong data-stat="wins">—</strong></div></div><div class="stat"><span class="stat-icon">🎯</span><div><small>Victorias en salas</small><strong data-stat="matches">18</strong></div></div><div class="stat"><span class="stat-icon">👥</span><div><small>Integrantes activos</small><strong data-stat="members">5</strong></div></div><div class="stat"><span class="stat-icon">📅</span><div><small>Tiempo de creación</small><strong data-stat="creationTime">1 año y 6 meses</strong></div></div></section>
@@ -62,18 +62,35 @@
     </form>
   </div>
 </div>
-<div id="tiktokCommentsDrawer" class="tiktok-drawer hidden" role="dialog" aria-modal="true" aria-labelledby="tiktokDrawerTitle">
-  <div id="tiktokDrawerBackdrop" class="tiktok-drawer-backdrop"></div>
-  <div class="tiktok-drawer-sheet">
-    <div class="tiktok-drawer-head">
-      <h3 id="tiktokDrawerTitle" class="tiktok-drawer-title">Comentarios</h3>
-      <button type="button" id="tiktokDrawerClose" class="tiktok-drawer-close" aria-label="Cerrar comentarios">✕</button>
+<div id="igPostModal" class="ig-modal hidden" role="dialog" aria-modal="true" aria-labelledby="igModalAuthor">
+  <div id="igModalBackdrop" class="ig-modal-backdrop"></div>
+  <div class="ig-modal-card">
+    <button type="button" id="igModalClose" class="ig-modal-close" aria-label="Cerrar publicación">✕</button>
+    <div class="ig-modal-media">
+      <img id="igModalImg" src="" alt="">
     </div>
-    <div id="tiktokDrawerList" class="tiktok-drawer-list"></div>
-    <form id="tiktokDrawerForm" class="tiktok-comment-form">
-      <input id="tiktokDrawerInput" type="text" maxlength="400" required placeholder="Añade un comentario...">
-      <button id="tiktokDrawerSend" type="submit">Publicar</button>
-    </form>
+    <div class="ig-modal-side">
+      <div class="ig-modal-header">
+        <div class="ig-avatar-badge">F$</div>
+        <div class="ig-modal-meta">
+          <strong id="igModalAuthor">FRACA$QUAD</strong>
+          <small id="igModalDate"></small>
+        </div>
+      </div>
+      <div id="igModalCommentsList" class="ig-modal-comments">
+        <div id="igModalCaptionBox" class="ig-caption-box"></div>
+        <div id="igModalRepliesList" class="ig-replies-list"></div>
+      </div>
+      <div class="ig-modal-actions">
+        <button type="button" id="igModalLikeBtn" class="ig-icon-btn" aria-label="Me gusta"><img src="assets/icons/like.svg" alt="Like"></button>
+        <span id="igModalLikesText" class="ig-stat-inline">0 likes</span>
+        <span id="igModalCommentsText" class="ig-stat-inline">0 comentarios</span>
+      </div>
+      <form id="igModalForm" class="ig-comment-box">
+        <input id="igModalInput" type="text" maxlength="400" required placeholder="Agrega un comentario...">
+        <button id="igModalSend" type="submit">Publicar</button>
+      </form>
+    </div>
   </div>
 </div>
 </main>
