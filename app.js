@@ -15,6 +15,41 @@
 
  const demoKey = 'fracasquad_demo_content_v1';
 
+ (() => {
+ const modal = $('#firstVisitModal');
+ const form = $('#firstVisitForm');
+ const input = $('#firstVisitNick');
+ const errorEl = $('#firstVisitError');
+ if (!modal || !form || !input) return;
+ const savedNick = (localStorage.getItem(visitorNameKey) || '').trim();
+ if (!savedNick) {
+  modal.classList.remove('hidden');
+  setTimeout(() => input.focus(), 50);
+ }
+ form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const nick = input.value.trim();
+  if (nick.length < 2) {
+   if (errorEl) errorEl.textContent = 'Ingresa al menos 2 caracteres.';
+   return;
+  }
+  visitorNick = nick;
+  localStorage.setItem(visitorNameKey, nick);
+  if (db) {
+   try {
+    await db.from('visitor_profiles').upsert({
+     visitor_id: visitorId,
+     visitor_token: visitorId.replace(/-/g, ''),
+     display_name: nick,
+     updated_at: new Date().toISOString()
+    }, { onConflict: 'visitor_id' });
+   } catch (_) {}
+  }
+  modal.classList.add('hidden');
+ });
+})();
+
+
  function formatCreationTime(dateStr) {
   if (!dateStr) return '1 año y 6 meses';
   const start = new Date(dateStr + 'T00:00:00');
