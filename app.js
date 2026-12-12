@@ -119,6 +119,75 @@
   if (u) { a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
  });
 
+ const MEMBERS_PER_PAGE = 6;
+ let currentMembersPage = 1;
+ let latestMembersList = [];
+
+ function renderMembersPage() {
+  const mg = $('#membersGrid');
+  const pag = $('#membersPagination');
+  const ind = $('#membersPageIndicator');
+  const prevM = $('#membersPrevBtn');
+  const nextM = $('#membersNextBtn');
+  if (!mg) return;
+
+  mg.replaceChildren();
+  const list = Array.isArray(latestMembersList) ? latestMembersList : [];
+
+  if (!list.length) {
+   pag?.classList.add('hidden');
+   mg.innerHTML = '<div class="empty-member"><div class="avatar-placeholder">＋</div><b>Espacio disponible</b><small>Agrega integrantes desde administración.</small></div>';
+   return;
+  }
+
+  const totalPages = Math.max(1, Math.ceil(list.length / MEMBERS_PER_PAGE));
+  if (currentMembersPage > totalPages) currentMembersPage = totalPages;
+  if (currentMembersPage < 1) currentMembersPage = 1;
+
+  const startIdx = (currentMembersPage - 1) * MEMBERS_PER_PAGE;
+  const pageItems = list.slice(startIdx, startIdx + MEMBERS_PER_PAGE);
+
+  pageItems.forEach(m => {
+   const el = document.createElement('article');
+   el.className = 'member-card';
+   const img = document.createElement('img');
+   img.alt = m.name || 'Fotografía de integrante';
+   img.src = m.photo || m.photo_url || 'assets/logo-referencia.png';
+   const b = document.createElement('b');
+   b.textContent = m.nickname ? `${m.name} (${m.nickname})` : m.name;
+   const sm = document.createElement('small');
+   sm.textContent = m.role || 'Integrante';
+   el.append(img, b, sm);
+   mg.append(el);
+  });
+
+  if (pag) {
+   if (totalPages > 1) {
+    pag.classList.remove('hidden');
+    if (ind) ind.textContent = `Página ${currentMembersPage} / ${totalPages}`;
+    if (prevM) prevM.disabled = currentMembersPage <= 1;
+    if (nextM) nextM.disabled = currentMembersPage >= totalPages;
+   } else {
+    pag.classList.add('hidden');
+   }
+  }
+ }
+
+ $('#membersPrevBtn')?.addEventListener('click', () => {
+  if (currentMembersPage > 1) {
+   currentMembersPage -= 1;
+   renderMembersPage();
+  }
+ });
+
+ $('#membersNextBtn')?.addEventListener('click', () => {
+  const totalPages = Math.max(1, Math.ceil((latestMembersList || []).length / MEMBERS_PER_PAGE));
+  if (currentMembersPage < totalPages) {
+   currentMembersPage += 1;
+   renderMembersPage();
+  }
+ });
+
  function applyBanner(url) {
   const wrap = $('#clanBannerWrap');
   const img = $('#clanBannerImg');
@@ -150,27 +219,8 @@
    }
   });
 
-  const mg = $('#membersGrid');
-  if (mg) {
-   mg.replaceChildren();
-   if (!d.members?.length) {
-    mg.innerHTML = '<div class="empty-member"><div class="avatar-placeholder">＋</div><b>Espacio disponible</b><small>Agrega integrantes desde administración.</small></div>';
-   } else {
-    d.members.forEach(m => {
-     const el = document.createElement('article');
-     el.className = 'member-card';
-     const img = document.createElement('img');
-     img.alt = m.name || 'Fotografía de integrante';
-     img.src = m.photo || m.photo_url || 'assets/logo-referencia.png';
-     const b = document.createElement('b');
-     b.textContent = m.nickname ? `${m.name} (${m.nickname})` : m.name;
-     const sm = document.createElement('small');
-     sm.textContent = m.role || 'Integrante';
-     el.append(img, b, sm);
-     mg.append(el);
-    });
-   }
-  }
+  latestMembersList = Array.isArray(d.members) ? d.members : [];
+  renderMembersPage();
 
   const tl = $('#tournamentList'), sel = $('#tournamentSelect');
   const combinedTournaments = [...(d.tournaments || []), ...(d.events || [])];
@@ -445,7 +495,7 @@
   toggleBtn?.addEventListener('click', () => {
    paused = !paused;
    toggleBtn.setAttribute('aria-pressed', String(paused));
-   toggleBtn.textContent = paused ? '▶ Reanudar' : '❚❚ Pausar';
+   toggleBtn.textContent = paused ? 'Reanudar' : 'Pausar';
    if (paused) stopAuto(); else startAuto();
   });
 
